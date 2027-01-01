@@ -22,6 +22,7 @@ export const BUILD = [
 export const byName = (v) => BUILD.find((x) => x.v === v);
 const PAINT = [['blue', 'bleu', 'bleue', 'blue'], ['red', 'rouge', 'rouge', 'red'], ['green', 'vert', 'verte', 'green'], ['yellow', 'jaune', 'jaune', 'yellow'], ['orange', 'orange', 'orange', 'orange'], ['violet', 'violet', 'violette', 'purple'], ['pink', 'rose', 'rose', 'pink']];
 const mix = (L, salt, k = (x) => x.v) => L.map((x) => [hash(salt + k(x)), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]), built = (kid) => (kid.picks && kid.picks.isle) || {};
+export { built };
 const art = (x, L) => (L[2] && /^[aeiouéâ]/.test(x.fr) ? L[2] : x.g === 'm' ? L[0] : L[1]);
 
 /** Something new for the island, three to choose from; null once everything stands. */
@@ -31,8 +32,8 @@ export function buildLine(kid, i, { free = 0, bed = false } = {}) {
   return { do: 'build', fr: opts[0].s.fr, en: opts[0].s.en, opts, ask: bed ? { fr: 'Il lui faut un abri pour la nuit. Que construit-on ?', en: 'It needs a shelter for the night. What shall we build?' } : { fr: 'Ce que tu écris se construit, et reste sur l’île. Que bâtit-on ?', en: 'What you write gets built, and stays on the island. What shall we build?' } };
 }
 /** Another colour for something that stands already. */
-export function paintLine(kid, i, free = 0) {
-  const have = built(kid), salt = `${kid.id}p${i}-${free}`, x = mix(BUILD.filter((q) => q.v in have), salt)[0]; if (!x) return null; const le = art(x, ['Le ', 'La ', 'L\'']);
+export function paintLine(kid, i, free = 0, only = null) {
+  const have = built(kid), salt = `${kid.id}p${i}-${free}`, x = mix(BUILD.filter((q) => q.v in have && (!only || q.v === only)), salt)[0]; if (!x) return null; const le = art(x, ['Le ', 'La ', 'L\'']);
   return { do: 'paint', on: x.v, fr: `${le}${x.fr} est {w}.`, en: `The ${x.en} is {w}.`, opts: mix(PAINT.filter((c) => c[0] !== have[x.v]), salt, (c) => c[0]).slice(0, 3).map(([v, m, f, en]) => ({ v, pic: '', fr: x.g === 'm' ? m : f, en })), ask: { fr: `De quelle couleur ${art(x, ['sera le ', 'sera la ', 'sera l’'])}${x.fr} ?`, en: `What colour will the ${x.en} be?` } };
 }
 const one = (x, s, ask, act) => ({ do: act, on: x.v, fr: s.fr, en: s.en, opts: [{ v: x.v, pic: '', fr: x.fr, en: x.en }], ask });

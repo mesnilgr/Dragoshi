@@ -137,6 +137,21 @@ function bodyGeo(L) {
     hornC([V(sx * .2, 1.12, 2.15), V(sx * .42, 1.62, 1.75), V(sx * .62, 1.98, 1.05), V(sx * .6, 2.22, .45)], .17);
     for (let k = 0; k < 3; k++) P.push(part(new THREE.ConeGeometry(.2, 1.05 - k * .16, 3), L.crest, [sx * (.55 + k * .03), .98 - k * .3, 1.72], [-.7, 0, -sx * (1.1 + k * .42)], [1, 1, .35], { t: .22 }));
   }
+  const GOLD = 0xffc531, GEM = new THREE.Color(L.wing).offsetHSL(.5, .2, 0).getHex();
+  if (L.lv >= 2) { // bigger: golden rings on its horns, shoulder spikes, a fan at the end of its tail
+    for (const sx of [-1, 1]) {
+      const horn = new THREE.CatmullRomCurve3([V(sx * .2, 1.12, 2.15), V(sx * .42, 1.62, 1.75), V(sx * .62, 1.98, 1.05), V(sx * .6, 2.22, .45)]); for (const [u, r] of [[.34, .135], [.54, .1], [.72, .068]]) { const p = horn.getPointAt(u), q = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), horn.getTangentAt(u))); P.push(part(new THREE.TorusGeometry(r, .034, 10, 22), GOLD, p.toArray(), [q.x, q.y, q.z], 0, { t: .1 })); }
+      for (let k = 0; k < 3; k++) P.push(part(new THREE.ConeGeometry(.15, .72 - k * .12, 5), L.crest, [sx * (.66 - k * .05), .62 + k * .02, .95 - k * .42], [-.55, 0, -sx * 1.15], [1, 1, .6], { t: .3 }));
+      P.push(part(new THREE.OctahedronGeometry(.46, 0), L.crest, [sx * .34, .14, -5.9], [0, sx * .55, 0], [.16, .55, 1], { t: 1 }));
+    }
+  }
+  if (L.lv >= 3) { // majestic: a golden collar with its stone, and a mane of tall plates
+    P.push(part(new THREE.TorusGeometry(.6, .1, 12, 34), GOLD, [0, .62, 1.42], [-.35, 0, 0], [1, 1.08, 1], { t: .24 })); P.push(part(new THREE.OctahedronGeometry(.2, 1), GEM, [0, .05, 1.78], 0, [1, 1.25, .8], { t: .24 }));
+    for (let k = 0; k < 6; k++) P.push(part(new THREE.ConeGeometry(.2, .95 - Math.abs(k - 2) * .1, 4), L.crest, [0, 1.16 - k * .05, 1.15 - k * .5], [-.6, 0, 0], [.35, 1, 1], { t: .26 + k * .04 }));
+  }
+  if (L.lv >= 4) { // legendary: a crown of golden horns
+    for (let k = -2; k <= 2; k++) P.push(part(new THREE.ConeGeometry(.085, .52 - Math.abs(k) * .07, 8), GOLD, [k * .13, 1.3 - Math.abs(k) * .035, 2.05], [-.25, 0, -k * .16], 0, { t: .1 })); for (const sx of [-1, 1]) hornC([V(sx * .5, .95, 1.9), V(sx * .85, 1.15, 1.6), V(sx * 1.08, 1.5, 1.25), V(sx * 1.05, 1.85, .95)], .11);
+  }
   for (const g of P) {
     const o = g.userData; if (!g.attributes.aT) fill(g, 'aT', () => o.t ?? .3);
     fill(g, 'aJ', () => o.j || 0); fill(g, 'aH', (z) => (o.t !== undefined && o.t < .24 ? sm(1.0, 1.9, Math.max(z, 1.75)) : sm(1.0, 1.9, z)));

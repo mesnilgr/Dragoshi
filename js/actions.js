@@ -3,6 +3,8 @@ import { World, V, SPOT, ROCK_H, ground, FOOD, KEEP, balloon, mesh, group, clamp
 import { BUILD } from './isle.js';
 import { addIsle } from './isle-acts.js';
 import { addFlight } from './flight.js';
+import { addMonth } from './month-acts.js';
+import { pictureOf } from './pictures.js';
 import { tall } from './train.js';
 import { lookOf, HUE, TINT, TINT_BELLY } from './week.js';
 import * as THREE from '../lib/three.module.min.js';
@@ -300,5 +302,9 @@ export function makeActions(W, S) {
     setDay(x) { day = x; }, pose, calm, happy: async () => { if (W.egg.g.visible) { S.chirp(1.5); e.glow = 1; await shake(.5, .14, 24); } else if (!W.away) { S.chirp(rnd(.95, 1.25)); hearts(); await pose({ tilt: .25, jaw: .3 }, .2); await pose({ tilt: 0, jaw: 0 }, .3); } },
     nod: () => { if (W.egg.g.visible) { e.glow = Math.max(e.glow, .5); shake(.3, .05, 24); } else if (!W.away) { d.p.jaw = .2; W.tween(.3, (t) => { d.p.jaw = .2 * (1 - t); d.p.tilt = Math.sin(t * Math.PI) * .12; }); } },
   };
+  const month = addMonth(A, { W, S, d, g, pose, calm, turnTo, faceMe, walk, hop, hearts, happy, mouth, dir, breath, toNight, home, cam, api, sprite, sticker, bubTex, goHome, flight, landHome, rebuild, FIRE, BREATH, at, picks: () => picks, lang: () => api.lang || 'fr', storyPic: (L, o) => sticker(pictureOf(o.fr)) }); void month;
+  const breath0 = A.bigBreath; A.bigBreath = (v, ...a) => (v === 'sea' ? month.sea() : breath0(v, ...a));
+  /** One more stage of its life: new ornaments, and a roar to show them. */
+  A.stage = async (v) => { await A.become(v); await cam.home(.8, { dist: 10.5, turn: -.25 }); await turnTo(.9, .4); await pose({ nod: -.3 }, .3); pose({ jaw: 1, nod: -.1, fold: 0 }, .12); S.roar(); await breath(1.3, { c: FIRE[picks.fireColor] || FIRE.orange, light: 16, n: 90, sp: 6.5, up: .25 }); W.burst('star', g.position.clone().add(V(0, 1.6, 0)), 40, { c: [0xffe066, 0xffffff, d.look.wing], size: .36, sp: 4.5, up: 3.5 }); await calm(.4); await faceMe(); await happy(); };
   return api;
 }

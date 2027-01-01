@@ -2,7 +2,9 @@
 // {w} is the word a beginner writes; a bigger child writes the whole sentence. do: the action in actions.js.
 // A word never keeps one single effect: it is always the whole sentence that decides.
 import { hash, wordFor, wordLine } from './words.js';
-import { islandStep, islandLines, buildLine } from './isle.js';
+import { islandStep, islandLines, buildLine, paintLine, useLine, bedLine, built } from './isle.js';
+import { MORE } from './month.js';
+import { pictureOf } from './pictures.js';
 import { FEED, feedLine, orderLine, tall, MEALS, APPLES } from './train.js';
 const o = (v, pic, fr, en) => ({ v, pic, fr, en }), one = (fr, en, ...more) => Object.assign([o('', '', fr, en)], { more: more.map(([f, e]) => o('', '', f, e || en)) });
 const L = (act, fr, en, opts, askFr, askEn) => ({ do: act, fr, en, opts, ask: { fr: askFr, en: askEn } });
@@ -80,8 +82,23 @@ export const WEEK = [
  * the same, and one more line comes in: a meal to grow, a trick to learn, or a new word in a bubble. Always the same for the same child and the same moment, so that it can be resumed.
  */
 /** The moment number i: the first week, then the days on the island. */
-export const stepAt = (i) => WEEK[i] || islandStep(i);
+/** How many moments of the story can be played; after them, the island goes on for as long as the child likes. */
+export const STORY = 14;
+export const stepAt = (i) => WEEK[i] || (i - WEEK.length < STORY ? MORE[i - WEEK.length] : islandStep(i));
+/** The lines of a moment of the story: those the game makes by itself, and the choices, three at most. */
+function storyLines(i, kid, lang, drawable) {
+  const s = stepAt(i), n = kid.id + i, have = built(kid), word = (dream) => wordLine(wordFor(kid, i, s.day, lang, drawable, !dream), dream), soon = new Set(s.lines.filter((l) => l.do === 'build').map((l) => l.opts[0].v)), make = { feed: () => feedLine(i, kid), lesson: () => orderLine(kid, i), build: () => buildLine({ ...kid, picks: { ...kid.picks, isle: { bridge: '', mill: '', light: '', ...have } } }, i) || paintLine(kid, i), // those three have their own day
+    paint: () => paintLine(kid, i), use: () => useLine(kid, i), bed: () => bedLine(kid, i), find: () => word(false), dream: () => word(true) };
+  return s.lines.map((l) => {
+    if (l.auto) return make[l.auto]() || orderLine(kid, i);
+    if (l.do === 'build' && l.opts[0].v in have) return paintLine(kid, i, 0, l.opts[0].v); // it stands already
+    if ((l.do === 'use' || l.do === 'paint') && !(l.on in have) && !soon.has(l.on)) return { ...l, do: 'build', fr: 'Il y a un {w}.', en: 'There is a {w}.', ...buildOne(l.on) };
+    const v = []; for (const x of l.opts.map((x) => [hash(n + l.do + x.fr), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1])) if (v.length < 3 && !v.some((y) => y.v === x.v && y.n === x.n)) v.push(l.page ? { ...x, pic: pictureOf(x.fr) } : x); if (l.opts.some((x) => x.n !== undefined)) v.sort((a, b) => a.n - b.n); return { ...l, opts: v };
+  });
+}
+const buildOne = (v) => { const L = MORE.flatMap((s) => s.lines).find((l) => l.do === 'build' && l.opts[0].v === v); return { opts: L.opts, ask: L.ask }; };
 export function linesOf(i, kid, lang, drawable) {
+  if (i >= WEEK.length && i - WEEK.length < STORY) return storyLines(i, kid, lang, drawable);
   if (i >= WEEK.length) return islandLines(i, kid, lang, drawable);
   const s = WEEK[i], n = kid.id + i, L = s.lines.map((l) => {
     if (l.opts.more) { const all = [l.opts[0], ...l.opts.more]; return { ...l, opts: [all[Math.floor(hash(n + l.do) * all.length)]] }; }
@@ -106,7 +123,7 @@ const TINT_BELLY = { carrot: 0xffb877, salad: 0xd3f0a0, plum: 0xd9b8f5, tomato: 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export function lookOf(picks, day, grown = false) {
   const N = tall(picks, day), t = Math.min(1, (N - APPLES) / MEALS.length), baby = grown ? .32 : 1 - .5 * t; // it grows by eating
-  return { main: HUE[picks.eggColor] || HUE.blue, crest: TINT[picks.eatCrest] || 0xff9a4d, belly: TINT_BELLY[picks.eatBelly] || 0xfff0cf, wing: TINT[picks.eatWings] || 0xffdb33, wings: picks.eatWings ? .62 + .09 * clamp(day - 5, 0, 2) + (grown ? .2 : 0) : 0, baby, lv: grown ? 1 : 0, scale: grown ? .98 + .025 * Math.max(0, N - APPLES - MEALS.length) : N * .06 };
+  return { main: HUE[picks.eggColor] || HUE.blue, crest: TINT[picks.eatCrest] || 0xff9a4d, belly: TINT_BELLY[picks.eatBelly] || 0xfff0cf, wing: TINT[picks.eatWings] || 0xffdb33, wings: picks.eatWings ? .62 + .09 * clamp(day - 5, 0, 2) + (grown ? .2 : 0) : 0, baby, lv: grown ? (picks.stage4 ? 4 : picks.stage3 ? 3 : picks.stage2 ? 2 : 1) : 0, scale: grown ? .98 + .025 * Math.min(5, Math.max(0, N - APPLES - MEALS.length)) + .012 * Math.max(0, N - APPLES - MEALS.length - 5) : N * .06 };
 }
 export const eggHue = (picks) => HUE[picks.eggColor] || 0xf4ead2;
 export { HUE, TINT, TINT_BELLY };

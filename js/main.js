@@ -89,7 +89,7 @@ const need = (p) => { const me = run; return new Promise((res, rej) => p.then((v
 async function start() {
   run++; const k = store.k, i = k.step, s = stepAt(i); playing = true; wrote = []; playSecs = 0; snd.unlock(); $('home').hidden = true; acts.setup(s, k.at, k.picks); acts.rest(0, { f: .3 });
   const tip = t.tips[i % t.tips.length]; snd.say(s.title[lang] + '. ' + tip); await ask((go) => show(el('p', { class: 'tip', text: stepName(s) }), el('h2', { text: s.title[lang] }), el('p', { text: tip }), btn(t.go, go))); hide(); snd.hush();
-  if (s.arrive && !k.picks.answer) await need(acts.A.arrive());
+  acts.lang = lang; if (s.arrive === true && !k.picks.answer) await need(acts.A.arrive());
   if (s.back && !k.picks.back) { await need(acts.A.comeback()); k.picks.back = true; store.save(); }
   const lines = linesOf(i, k, lang, drawable);
   for (let n = k.at; n < lines.length; n++) { if (!s.am && n === lines.length - 1) await need(freeTime(s)); await need(playLine(s, lines[n], n === lines.length - 1)); k.at = n + 1; store.save(); }
@@ -119,19 +119,24 @@ async function flySession(s) {
   tell(t.airDone); await need(air.home()); $('caption').hidden = true; store.save();
 }
 let cur = null;
+/** A whole sentence, for a beginner too, unless too many of its letters still need the road: then only its small word (S is moved to it). */
+function wholeOf(L, S) {
+  if (!L.whole) return false; if (!L.small) return true; const l = [...S.text].filter((c) => c !== ' '); if (l.filter((c) => store.help(c).mode === 'guide').length <= l.length / 3) return true;
+  const w = L.small[lang], i = S.text.toLowerCase().indexOf(w.toLowerCase()); S.from = i; S.to = i + w.length; S.word = S.text.slice(S.from, S.to); return false;
+}
 async function playLine(s, L, isLast, extra) {
   const k = store.k; $('bar').hidden = false; $('bShow').hidden = true; $('caption').hidden = true; pad.slots = []; cur = null;
   const q = typeof L.ask[lang] === 'string' ? L.ask[lang] : L.ask[lang][k.picks.trip || 'moon']; $('line').textContent = nb(q); setCue(''); say(q); acts.rest(1, { f: .42 }); resize(); if (L.bubble) acts.bubble(L.bubble.pic);
   let o = L.opts[0]; { const all = k.level === 'full'; snd.prep(all ? t.writeAll : t.writeWord, ...L.opts.map((x) => sentence(L, x, lang)[all ? 'text' : 'word'])); }
   if (L.opts.length > 1) { o = await need(ask((go) => { $('cards').replaceChildren(...L.opts.map((x) => el('button', { class: 'opt', on: () => go(x) }, (() => { const src = thumb(L.do, L.do === 'paint' ? L.on + ':' + x.v : x.v, k.picks, s.day); return src ? el('img', { src, alt: '' }) : el('i', { text: x.pic }); })(), x.n === undefined ? null : el('span', { class: 'num' }, String(x.n), el('i', { text: '•'.repeat(x.n) })), el('b', { text: x.s ? sentence(L, x, lang).text.replace(/\.$/, '') : x[lang] }), x.fresh && extra ? el('em', { text: t.fresh }) : null))); $('cards').hidden = false; })); $('cards').hidden = true; } else await need(Promise.all([W.wait(2.6), snd.said()]));
-  const S = sentence(L, o, lang), full = k.level === 'full', text = full ? S.text : S.word; cur = { S, full }; heard = S.text; snd.say((full ? t.writeAll : t.writeWord) + ' : ' + (full ? S.text : S.word)); $('bShow').hidden = false;
+  const S = sentence(L, o, lang), full = k.level === 'full' || wholeOf(L, S), text = full ? S.text : S.word; cur = { S, full }; heard = S.text; snd.say((full ? t.writeAll : t.writeWord) + ' : ' + (full ? S.text : S.word)); $('bShow').hidden = false;
   // big letters first, a little smaller every day
-  snd.quiet = true; pad.maxPx = Math.max(58, (full ? 92 : 122) - (Math.min(s.day, 8) - 1) * (full ? 4 : 5)); pad.begin(text, (ch) => store.help(ch)); showLine(); resize(); pad.frame(true); framePeek(.8); W.look.on = 1; W.look.x = -.2; W.look.y = .28;
-  await need(new Promise((res) => { pad.on.done = res; })); store.k.texts.push({ d: dayKey(), day: s.day, am: s.am, text: S.text, w: text }); wrote.push(S.text); store.save();
+  snd.quiet = true; pad.maxPx = s.px ? Math.max(52, s.px - (full ? 20 : 0)) : Math.max(58, (full ? 92 : 122) - (Math.min(s.day, 8) - 1) * (full ? 4 : 5)); pad.begin(text, (ch) => store.help(ch)); showLine(); resize(); pad.frame(true); framePeek(.8); W.look.on = 1; W.look.x = -.2; W.look.y = .28;
+  await need(new Promise((res) => { pad.on.done = res; })); store.k.texts.push({ d: dayKey(), day: s.day, am: s.am, text: S.text, w: text, ...(L.page ? { page: L.page } : {}) }); wrote.push(S.text); store.save();
   if (isLast && pad.slots.length > 1) { $('line').textContent = t.best; setCue(''); $('bShow').hidden = true; snd.say(t.best); await need(W.wait(.3)); pad.askPick(); await need(new Promise((res) => { pad.on.pick = res; })); }
   await need(W.wait(.7)); pad.end(); W.look.on = 0; Object.assign(W.d.p, { turn: 0, nod: 0 }); $('bar').hidden = true; cur = null; const c = $('caption'); c.replaceChildren(S.text.slice(0, S.from), el('b', { text: S.word }), S.text.slice(S.to)); c.hidden = false; snd.quiet = false; snd.say(S.text);
   if (L.bubble) (k.finds ||= []).push({ w: S.word, pic: L.bubble.pic });
-  else if (L.do === 'air') (k.air ||= {})[o.v] = (k.air[o.v] || 0) + 1; else if (L.do === 'build') k.picks.isle[o.v] = ''; else if (L.do === 'paint') k.picks.isle[L.on] = o.v; else k.picks[L.do] = o.v || true; if (/^(eat|feed)/.test(L.do)) k.picks.fed.push(o.v); if (L.do === 'trick') k.tricks[o.v] = (k.tricks[o.v] || 0) + 1; if (!extra) k.at++; // written is written, even if the child leaves now
+  else if (L.do === 'air') (k.air ||= {})[o.v] = (k.air[o.v] || 0) + 1; else if (L.do === 'build') k.picks.isle[o.v] = ''; else if (L.do === 'paint') k.picks.isle[L.on] = o.v; else k.picks[L.key || L.do] = o.v || true; if (/^(eat|feed)/.test(L.do)) k.picks.fed.push(o.v); if (L.do === 'trick') k.tricks[o.v] = (k.tricks[o.v] || 0) + 1; if (!extra) k.at++; // written is written, even if the child leaves now
   store.save(); await need(acts.A[L.do](o.v, L, { ...o, lvl: Math.min(3, k.tricks[o.v] || 1) })); if (L.do === 'trick') { tell(o.fresh ? t.learnt : k.tricks[o.v] === 3 ? t.mastered : t.better); await need(Promise.all([W.wait(1.9), snd.said()])); } if (L.bubble && lang === 'fr' && L.bubble.tale) { c.replaceChildren(L.bubble.tale); await need(snd.said(3)); snd.say(L.bubble.tale); await need(Promise.all([W.wait(2.6), snd.said(6)])); }
   store.save(); await need(W.wait(.4)); c.hidden = true;
 }

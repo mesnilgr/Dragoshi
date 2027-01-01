@@ -1,6 +1,7 @@
 // phrases.mjs — every sentence the game can say aloud, so that it can be recorded: node tools/phrases.mjs [fr|en]
 import { T } from '../js/i18n.js';
 import { WEEK, sentence } from '../js/week.js';
+import { MORE } from '../js/month.js';
 import { WORDS, wordLine } from '../js/words.js';
 import { BUILD, buildLine, paintLine, useLine, bedLine, islandStep } from '../js/isle.js';
 import { MENU, FEED, feedLine, TRICKS, order, orderLine } from '../js/train.js';
@@ -13,6 +14,7 @@ export function phrases(lang = 'fr') {
   for (const [a, b] of [[t.doneAm, t.doneAmText], [t.donePm, t.donePmText], [t.over, t.lastText]]) { add(a); add(b); }
   for (let n = 9; n <= 28; n++) add(t.grew(n)); for (let n = 0; n < 10; n++) add(String(n)); for (const c of Object.values(CUES)) add(c[j]);
   for (const s of WEEK) { add(s.title[lang].replace(/([^.!?…])$/, '$1.')); if (s.paper) add(s.paper[lang]); s.lines.forEach(line); }
+  for (const s of MORE) { add(s.title[lang].replace(/([^.!?…])$/, '$1.')); if (s.paper) add(s.paper[lang]); for (const L of s.lines) if (!L.auto) { line(L); if (L.small) add(L.small[lang]); } }
   for (let i = 14; i < 80; i++) { const s = islandStep(i); add(s.title[lang].replace(/([^.!?…])$/, '$1.')); if (s.paper) add(s.paper[lang]); }
   for (const w of WORDS) if (w[lang]) { line(wordLine(w, true)); line(wordLine(w, false)); if (lang === 'fr') add(w.tale); }
   for (const f of Object.values(FEED)) add(f[j]);
