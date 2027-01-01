@@ -2,7 +2,7 @@
 // node test/play.cjs [--lang=en] [--level=full] [--size=1180x820] [--shots=dir] [--from=0] [--to=14]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.split('=')[1] : d; };
-const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
+const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.json': 'application/json' };
 const LANG = arg('lang', 'fr'), LEVEL = arg('level', 'word'), [w, h] = arg('size', '1180x820').split('x').map(Number), SHOTS = arg('shots', ''), FROM = +arg('from', 0), TO = +arg('to', 14);
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; fs.readFile(path.join(ROOT, p), (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' }); r.end(b || ''); }); });
 (async () => {
@@ -41,7 +41,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     console.log(`moment ${i + 1}: ok`);
     if (errors.length) break;
   }
-  const end = await p.evaluate(() => { const k = window.Dragoshi.store.k; return { step: k.step, texts: k.texts.map((x) => x.text), picks: k.picks, keys: Object.keys(localStorage), days: k.secs }; });
-  if (TO === 14) { await p.evaluate(() => { document.getElementById('sheet').hidden = true; window.Dragoshi.goHome(); }); await p.click('#home .row .btn:first-child'); await p.waitForSelector('#panel:not([hidden]) .pg, #panel:not([hidden]) .story'); await shot('livre'); await p.click('.pg'); await shot('page'); await p.click('#box .btn:last-child'); await p.click('#pBack'); await p.click('#home .row .btn:last-child'); await shot('parents'); }
+  const end = await p.evaluate(() => { const k = window.Dragoshi.store.k; return { step: k.step, texts: k.texts.map((x) => x.text), picks: k.picks, silent: [...new Set((window.Dragoshi.snd.rec || {}).miss || [])], keys: Object.keys(localStorage), days: k.secs }; });
+  if (TO === 14 && !errors.length) { await p.evaluate(() => { document.getElementById('sheet').hidden = true; window.Dragoshi.goHome(); }); await p.click('#home .row .btn:first-child'); await p.waitForSelector('#panel:not([hidden]) .pg, #panel:not([hidden]) .story'); await shot('livre'); await p.click('.pg'); await shot('page'); await p.click('#box .btn:last-child'); await p.click('#pBack'); await p.click('#home .row .btn:last-child'); await shot('parents'); }
   console.log(JSON.stringify(end)); console.log(((Date.now() - t0) / 1000).toFixed(0) + ' s', errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no error'); await b.close(); srv.close(); process.exit(errors.length ? 1 : 0);
 })();

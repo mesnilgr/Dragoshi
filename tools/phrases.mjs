@@ -4,6 +4,7 @@ import { WEEK, sentence } from '../js/week.js';
 import { WORDS, wordLine } from '../js/words.js';
 import { BUILD, buildLine, paintLine, useLine, bedLine, islandStep } from '../js/isle.js';
 import { MENU, FEED, feedLine, TRICKS, order, orderLine } from '../js/train.js';
+import { MOVES, airLine } from '../js/flight.js';
 import { CUES } from '../js/cues.js';
 import { sentences, keyOf } from '../js/voice.js';
 export function phrases(lang = 'fr') {
@@ -19,6 +20,7 @@ export function phrases(lang = 'fr') {
   const all = {}; for (const b of BUILD) all[b.v] = '';
   // every way the island builds its sentences, tried with many children
   for (let c = 0; c < 400; c++) { const k = { id: 'k' + c, g: {}, tricks: {}, picks: { fed: [], isle: {} } }; line(feedLine(6 + c % 9, k)); line(buildLine(k, c)); line(buildLine(k, c, { bed: true })); for (const b of BUILD) { k.picks.isle = { [b.v]: '' }; line(paintLine(k, c)); if (c < 2) { line(useLine(k, c)); line(bedLine(k, c)); } } line(orderLine(k, c)); line(orderLine(k, c, { free: 1 })); line(orderLine(k, c, { plain: true })); }
+  line({ opts: MOVES.map((m) => ({ v: m.v, fr: m.w.fr, en: m.w.en, s: m.s })) }); for (let r = 0; r < 3; r++) line(airLine({ id: 'k' }, 0, r)); add(t.airCome); add(t.airDone);
   line(bedLine({ id: 'k', g: {}, picks: { isle: {} } }, 0));
   return [...out];
 }
