@@ -10,9 +10,10 @@ import { InkBook, arrange, drawPage, dayKey } from './ink.js';
 import { shrink, savePhoto, listPhotos, deletePhoto, deletePlayerPhotos } from './photos.js';
 import { cue } from './cues.js';
 import { T } from './i18n.js';
+import { makeThumbs } from './thumbs.js';
 
 const $ = (id) => document.getElementById(id), store = new Store(), snd = new Sound(), book = new InkBook();
-let t = T.fr, lang = 'fr', W, pad, acts, run = 0, playing = false, heard = '', wrote = [], playSecs = 0;
+let t = T.fr, lang = 'fr', W, pad, acts, thumb, run = 0, playing = false, heard = '', wrote = [], playSecs = 0;
 const el = (tag, o = {}, ...kids) => { const n = document.createElement(tag); for (const k in o) k === 'on' ? n.addEventListener('click', () => { snd.unlock(); snd.tap(); o.on(); }) : k === 'text' ? (n.textContent = o[k]) : k === 'class' ? (n.className = o[k]) : n.setAttribute(k, o[k]); n.append(...kids.flat().filter((x) => x || x === 0)); return n; };
 const btn = (text, on, cls = 'btn') => el('button', { class: cls, text, on });
 const step = () => WEEK[store.k.step], stepName = (s) => `${t.day} ${s.day}, ${s.am ? t.morning : t.evening}`;
@@ -20,13 +21,14 @@ const step = () => WEEK[store.k.step], stepName = (s) => `${t.day} ${s.day}, ${s
 // ---------------------------------------------------------------- start
 function boot() {
   lang = store.s.lang; try { W = new World($('gl'), snd); } catch (e) { console.error(e); toast(T[lang].fail, 1e9); return; }
-  store.free = new URLSearchParams(location.search).has('essai') || !!store.s.free; acts = makeActions(W, snd); pad = new Pad($('ink'), snd); settings(); wire(); resize(); addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) { snd.hush(); book.flush(); store.save(); } last = performance.now(); });
+  store.free = new URLSearchParams(location.search).has('essai') || !!store.s.free; acts = makeActions(W, snd); thumb = makeThumbs(W); pad = new Pad($('ink'), snd); settings(); wire(); resize(); addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) { snd.hush(); book.flush(); store.save(); } last = performance.now(); });
   goHome(); window.__ok = true; requestAnimationFrame(loop);
 }
 function settings() { lang = store.s.lang; t = T[lang]; document.documentElement.lang = lang; snd.lang = lang; snd.on = store.s.sound; snd.voiceOn = store.s.voice; pen.only = store.s.penOnly; pad.lefty = store.k.hand === 'L'; for (const [id, x] of [['bHome', t.home], ['bHear', t.hear], ['bShow', t.show], ['pBack', t.back]]) { $(id).setAttribute('aria-label', x); $(id).title = x; } }
 let last = performance.now();
 function tick(dt, draw = true) { if (playing) playSecs += dt; W.tick(dt); pad.update(dt); if (draw) { W.render(); pad.draw(); } }
-function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!window.__hold) tick(dt); requestAnimationFrame(loop); }
+let prev = 0;
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!window.__hold) { W.adapt((now - prev) / 1000); tick(dt); } prev = now; requestAnimationFrame(loop); }
 function resize() { const w = innerWidth, h = innerHeight, d = devicePixelRatio || 1; W.resize(w, h, d); const b = $('bar').hidden ? 84 : $('bar').getBoundingClientRect().bottom + 8; pad.rect = { x: 0, y: b, w, h: h - b - 8 }; pad.resize(w, h, d); }
 
 function wire() {
@@ -72,7 +74,7 @@ async function playLine(s, L, isLast) {
   const k = store.k; $('bar').hidden = false; $('bShow').hidden = true; $('caption').hidden = true; pad.slots = []; cur = null;
   const q = typeof L.ask[lang] === 'string' ? L.ask[lang] : L.ask[lang][k.picks.trip || 'moon']; $('line').textContent = q; setCue(''); say(q); acts.rest(1, { f: .42 }); resize();
   let o = L.opts[0];
-  if (L.opts.length > 1) { o = await need(ask((go) => { $('cards').replaceChildren(...L.opts.map((x) => el('button', { class: 'opt', on: () => go(x) }, el('i', { text: x.pic }), el('b', { text: x[lang] })))); $('cards').hidden = false; })); $('cards').hidden = true; } else await need(W.wait(2.6));
+  if (L.opts.length > 1) { o = await need(ask((go) => { $('cards').replaceChildren(...L.opts.map((x) => el('button', { class: 'opt', on: () => go(x) }, (() => { const src = thumb(L.do, x.v, k.picks, s.day); return src ? el('img', { src, alt: '' }) : el('i', { text: x.pic }); })(), el('b', { text: x[lang] })))); $('cards').hidden = false; })); $('cards').hidden = true; } else await need(W.wait(2.6));
   const S = sentence(L, o, lang), full = k.level === 'full', text = full ? S.text : S.word; cur = { S, full }; heard = S.text; snd.say((full ? t.writeAll : t.writeWord) + ' : ' + (full ? S.text : S.word)); $('bShow').hidden = false;
   // big letters first, a little smaller every day
   pad.maxPx = Math.max(58, (full ? 92 : 122) - (s.day - 1) * (full ? 4 : 5)); pad.begin(text, (ch) => store.help(ch)); showLine(); resize(); pad.frame(true); framePeek(.8); W.look.on = 1; W.look.x = -.2; W.look.y = .28;
@@ -129,4 +131,4 @@ function toast(text, ms = 2600) { const n = $('toast'); n.textContent = text; n.
 
 boot();
 /** For the tests: run(seconds) moves the game's clock forward quickly. */
-window.Dragoshi = { store, pad, W, acts, WEEK, book, get playing() { return playing; }, start, goHome, async run(secs, dt = 1 / 30) { window.__hold = true; for (let s = 0; s < secs; s += dt) { tick(dt, false); await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } window.__hold = false; } };
+window.Dragoshi = { thumb: (...a) => thumb(...a), store, pad, W, acts, WEEK, book, get playing() { return playing; }, start, goHome, async run(secs, dt = 1 / 30) { window.__hold = true; for (let s = 0; s < secs; s += dt) { tick(dt, false); await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } window.__hold = false; } };

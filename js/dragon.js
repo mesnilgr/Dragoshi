@@ -41,7 +41,10 @@ function loft(curve, rx, ry, S, M, colF, o = {}) {
   for (let i = 0; i < S; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(), A = (n, v, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, k));
   A('position', pos, 3); A('normal', nor, 3); A('color', col, 3); A('uv', uv, 2); if (o.body) A('aT', at, 1);
-  g.setIndex(idx); const r = g.toNonIndexed(); r.userData = o; return r;
+  g.setIndex(idx); const a0 = g.attributes.normal.array.slice(); g.computeVertexNormals(); const q = g.attributes.normal, n1 = V(), n2 = V(); // true slopes: without them the tip of the nose catches light like an edge
+  for (let i = 0; i <= S; i++) { const a = i * (M + 1), b = a + M; n1.fromBufferAttribute(q, a).add(n2.fromBufferAttribute(q, b)).normalize(); q.setXYZ(a, n1.x, n1.y, n1.z); q.setXYZ(b, n1.x, n1.y, n1.z); }
+  for (let i = 0; i < q.count; i++) { n1.fromBufferAttribute(q, i); n2.fromArray(a0, i * 3); if (n1.dot(n2) < -.05) n1.negate(); if (n1.lengthSq() < .1) n1.copy(n2); q.setXYZ(i, n1.x, n1.y, n1.z); }
+  const r = g.toNonIndexed(); r.userData = o; return r;
 }
 const fill = (g, name, f) => { const p = g.attributes.position, a = new Float32Array(p.count); for (let i = 0; i < p.count; i++) a[i] = f(p.getZ(i)); g.setAttribute(name, new THREE.BufferAttribute(a, 1)); };
 function merge(parts) {
@@ -83,11 +86,10 @@ function textures() {
   });
   scales.wrapS = scales.wrapT = THREE.RepeatWrapping;
   const eye = canvasTex(128, (x, S) => {
-    x.fillStyle = '#fffdf2'; x.fillRect(0, 0, S, S);
-    const g = x.createRadialGradient(64, 78, 6, 64, 64, 54); g.addColorStop(0, '#ffcf5a'); g.addColorStop(.6, '#e8811a'); g.addColorStop(1, '#7c3708');
-    x.fillStyle = g; x.beginPath(); x.ellipse(64, 64, 43, 50, 0, 0, 7); x.fill();
-    x.fillStyle = '#1a0d08'; x.beginPath(); x.ellipse(64, 64, 27, 37, 0, 0, 7); x.fill();
-    x.fillStyle = '#fff'; x.beginPath(); x.ellipse(50, 42, 14, 15, 0, 0, 7); x.fill(); x.beginPath(); x.arc(79, 84, 7, 0, 7); x.fill();
+    x.fillStyle = '#3a1606'; x.fillRect(0, 0, S, S); const g = x.createRadialGradient(64, 84, 6, 64, 66, 62); g.addColorStop(0, '#ffe88a'); g.addColorStop(.45, '#ffb02e'); g.addColorStop(.8, '#d8620f'); g.addColorStop(1, '#5a2206');
+    x.fillStyle = g; x.beginPath(); x.ellipse(64, 65, 58, 61, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,236,160,.35)'; x.lineWidth = 2; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; x.beginPath(); x.moveTo(64 + Math.cos(a) * 32, 65 + Math.sin(a) * 40); x.lineTo(64 + Math.cos(a) * 50, 65 + Math.sin(a) * 54); x.stroke(); }
+    x.fillStyle = '#170a06'; x.beginPath(); x.ellipse(64, 64, 33, 43, 0, 0, 7); x.fill(); const q = x.createLinearGradient(0, 0, 0, 50); q.addColorStop(0, 'rgba(20,6,0,.75)'); q.addColorStop(1, 'rgba(20,6,0,0)'); x.fillStyle = q; x.fillRect(0, 0, S, 50);
+    x.fillStyle = '#fff'; x.beginPath(); x.ellipse(49, 42, 15, 17, -.3, 0, 7); x.fill(); x.beginPath(); x.arc(82, 88, 7.5, 0, 7); x.fill(); x.globalAlpha = .6; x.beginPath(); x.arc(47, 84, 4, 0, 7); x.fill(); x.globalAlpha = 1;
   });
   return (TEX = { scales, eye });
 }

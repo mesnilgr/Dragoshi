@@ -26,6 +26,8 @@ Site statique, modules JavaScript, sans étape de build. Rien n'est chargé depu
 | `js/week.js` | le déroulé : phrases, choix, missions papier, et ce que les repas changent |
 | `js/actions.js` | ce que chaque phrase provoque |
 | `js/world.js` | île, ciel, mer, œuf, particules, caméra, horloge du jeu |
+| `js/nature.js` | ciel, nuages, eau, herbe, fleurs, arbres, rochers, vent, papillons |
+| `js/thumbs.js` | les images des cartes de choix, prises avec les objets du jeu |
 | `js/dragon.js` | le dragon (repris de Course des Dragons), du bébé au jeune dragon |
 | `js/pad.js` | la ligne d'écriture |
 | `js/letters.js`, `tracer.js`, `desk.js`, `ink.js`, `photos.js`, `pen.js`, `cues.js` | repris de Crayon d'Or |
