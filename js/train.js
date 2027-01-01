@@ -11,11 +11,11 @@ export const MENU = [ // v: the model in world.js; g: m or f
 export const MEALS = [4, 5, 6, 8, 10, 11, 12], FEED = { 6: ['Il se réveille avec une faim de dragon ! Que mange-t-il pour grandir ?', 'It wakes up as hungry as a dragon! What does it eat to grow?'], 10: ['C’est l’heure du repas. Que mange-t-il pour grandir ?', 'It is time to eat. What does it eat to grow?'], 12: ['Aujourd’hui, il lui faut des forces ! Que mange-t-il ?', 'Today it needs strength! What does it eat?'] };
 export const APPLES = 8, fedBefore = (step) => MEALS.filter((m) => m < step).length;
 /** How tall it is, in apples. */
-export const tall = (picks, day) => APPLES + Math.min(MEALS.length, picks.fed ? picks.fed.length : fedBefore((day - 1) * 2));
+export const tall = (picks, day) => APPLES + Math.min(MEALS.length + 5, picks.fed ? picks.fed.length : fedBefore((day - 1) * 2));
 export function feedLine(i, kid) {
-  const n = kid.id + i, g = hash(n + 'g') < .5 ? 'm' : 'f', eaten = (kid.picks && kid.picks.fed) || [], all = MENU.filter((x) => x.g === g), list = all.filter((x) => !eaten.includes(x.v));
+  const n = kid.id + i, g = hash(n + 'g') < .5 ? 'm' : 'f', eaten = ((kid.picks && kid.picks.fed) || []).slice(-8), all = MENU.filter((x) => x.g === g), list = all.filter((x) => !eaten.includes(x.v));
   const opts = (list.length < 3 ? all : list).map((x) => [hash(n + x.v), x]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(([, x]) => ({ v: x.v, pic: '', fr: x.fr, en: x.en })), say = [['Il mange {a} {w}.', 'It eats the {w}.'], ['Il avale {a} {w}.', 'It gulps the {w}.'], ['Donne-lui {a} {w}.', 'Give it the {w}.']][Math.floor(hash(n + 's') * 3)];
-  return { do: 'feed', fr: say[0].replace('{a}', g === 'm' ? 'un' : 'une'), en: say[1], opts, ask: { fr: FEED[i][0], en: FEED[i][1] } };
+  return { do: 'feed', fr: say[0].replace('{a}', g === 'm' ? 'un' : 'une'), en: say[1], opts, ask: { fr: (FEED[i] || FEED[10])[0], en: (FEED[i] || FEED[10])[1] } };
 }
 
 // ---------------------------------------------------------------- tricks

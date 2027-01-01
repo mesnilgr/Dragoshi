@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { Dragon } from './dragon.js';
 import { FOOD, KEEP, TREES, Egg, atlas, TILES, V, TAU, group, mesh, star5 } from './world.js';
+import { building } from './build.js';
 import * as N from './nature.js';
 import { lookOf, HUE } from './week.js';
 
@@ -31,6 +32,7 @@ export function makeThumbs(W) {
     const A = (pose, o, ...more) => [group(actor(picks, day, pose, o), ...more), o.look ?? 1.15, o.size ?? 3.6];
     const sh = (r, x) => { r[0].children[0].position.x = x; return r; };
     switch (act) {
+      case 'build': case 'paint': { const [n, c] = v.split(':'), b = building(n, HUE[c]); b.userData.live(1, .016, 0); b.rotation.y = n === 'boat' ? .25 : -.42; const [y, z] = { hut: [1.6, 5.4], tent: [1.8, 5.2], igloo: [1.0, 4.6], bridge: [.7, 5.2], well: [1.3, 3.9], mill: [2.6, 7.0], light: [2.8, 7.2], bench: [1.0, 3.5], swing: [1.5, 4.6], slide: [1.8, 6.0], castle: [2.1, 6.6], boat: [2.3, 6.2] }[n]; return [b, y, z, .14]; }
       case 'eggColor': { const e = new Egg(); e.paint(HUE[v], 0); return [e.g, 1.15, 2.9]; }
       case 'fireColor': return [flame(HUE[v]), 0, 2.1];
       case 'nest': { const g = W.makeNest(v); return [g, .3, 3.1, .75]; }

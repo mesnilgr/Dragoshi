@@ -2,6 +2,7 @@
 // {w} is the word a beginner writes; a bigger child writes the whole sentence. do: the action in actions.js.
 // A word never keeps one single effect: it is always the whole sentence that decides.
 import { hash, wordFor, wordLine } from './words.js';
+import { islandStep, islandLines, buildLine } from './isle.js';
 import { FEED, feedLine, orderLine, tall, MEALS, APPLES } from './train.js';
 const o = (v, pic, fr, en) => ({ v, pic, fr, en }), one = (fr, en, ...more) => Object.assign([o('', '', fr, en)], { more: more.map(([f, e]) => o('', '', f, e || en)) });
 const L = (act, fr, en, opts, askFr, askEn) => ({ do: act, fr, en, opts, ask: { fr: askFr, en: askEn } });
@@ -78,7 +79,10 @@ export const WEEK = [
  * The lines of a moment, for this child: among all the choices three are offered, a lone word may be another one that says
  * the same, and one more line comes in: a meal to grow, a trick to learn, or a new word in a bubble. Always the same for the same child and the same moment, so that it can be resumed.
  */
+/** The moment number i: the first week, then the days on the island. */
+export const stepAt = (i) => WEEK[i] || islandStep(i);
 export function linesOf(i, kid, lang, drawable) {
+  if (i >= WEEK.length) return islandLines(i, kid, lang, drawable);
   const s = WEEK[i], n = kid.id + i, L = s.lines.map((l) => {
     if (l.opts.more) { const all = [l.opts[0], ...l.opts.more]; return { ...l, opts: [all[Math.floor(hash(n + l.do) * all.length)]] }; }
     const mix = l.opts.map((x) => [hash(n + l.do + x.fr), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), v = []; for (const x of mix) if (v.length < 3 && !v.some((y) => y.v === x.v)) v.push(x); return { ...l, opts: v };
@@ -86,6 +90,7 @@ export function linesOf(i, kid, lang, drawable) {
   const at = L.findIndex((l) => l.do === 'trick'); if (at >= 0) L[at] = orderLine(kid, i, { plain: true });
   if (FEED[i]) L.unshift(feedLine(i, kid)); // a meal first
   else if (i === 8) L.push(orderLine(kid, i)); else if (i === 11) L.unshift(orderLine(kid, i)); // a lesson, with a number
+  else if (i === 9) L.splice(1, 0, buildLine(kid, i, { bed: true }) || buildLine(kid, i) || wordLine(wordFor(kid, i, s.day, lang, drawable), true)); // a shelter for the night
   else L.splice(1, 0, wordLine(wordFor(kid, i, s.day, lang, drawable, s.am && s.day > 2), !s.am || s.day < 3));
   return L;
 }
@@ -98,9 +103,10 @@ const HUE = { blue: 0x3b9be0, red: 0xe0503c, green: 0x5fb84a, yellow: 0xf2c230, 
 const TINT = { apple: 0xff4b3a, banana: 0xffc928, plum: 0x9a55d6, carrot: 0xffb066, salad: 0xcdef9a, lemon: 0xffdb33, kiwi: 0x8fd63a, radish: 0xff7fb0, strawberry: 0xff3f5a, pear: 0xc6dc4a, cherry: 0xc8203c, orange: 0xff9326, tomato: 0xf0402c, olive: 0x8c9a3a, melon: 0xb4e08a, grape: 0x7d4bd0 };
 const TINT_BELLY = { carrot: 0xffb877, salad: 0xd3f0a0, plum: 0xd9b8f5, tomato: 0xffa898, olive: 0xdde0a0, pear: 0xf0f0a8 };
 /** picks: { action: chosen value }; day: how old it is. */
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export function lookOf(picks, day, grown = false) {
-  const N = tall(picks, day), t = (N - APPLES) / MEALS.length, baby = grown ? .32 : 1 - .5 * t; // it grows by eating
-  return { main: HUE[picks.eggColor] || HUE.blue, crest: TINT[picks.eatCrest] || 0xff9a4d, belly: TINT_BELLY[picks.eatBelly] || 0xfff0cf, wing: TINT[picks.eatWings] || 0xffdb33, wings: picks.eatWings ? .62 + .09 * Math.max(0, day - 5) + (grown ? .2 : 0) : 0, baby, lv: grown ? 1 : 0, scale: grown ? .98 : N * .06 };
+  const N = tall(picks, day), t = Math.min(1, (N - APPLES) / MEALS.length), baby = grown ? .32 : 1 - .5 * t; // it grows by eating
+  return { main: HUE[picks.eggColor] || HUE.blue, crest: TINT[picks.eatCrest] || 0xff9a4d, belly: TINT_BELLY[picks.eatBelly] || 0xfff0cf, wing: TINT[picks.eatWings] || 0xffdb33, wings: picks.eatWings ? .62 + .09 * clamp(day - 5, 0, 2) + (grown ? .2 : 0) : 0, baby, lv: grown ? 1 : 0, scale: grown ? .98 + .025 * Math.max(0, N - APPLES - MEALS.length) : N * .06 };
 }
 export const eggHue = (picks) => HUE[picks.eggColor] || 0xf4ead2;
 export { HUE, TINT, TINT_BELLY };
