@@ -2,6 +2,7 @@
 import { World, V, SPOT, ROCK_H, ground, FOOD, KEEP, balloon, mesh, group, clamp, lerp, ease, rnd, TAU, M } from './world.js';
 import { BUILD } from './isle.js';
 import { addIsle } from './isle-acts.js';
+import { addFlight } from './flight.js';
 import { tall } from './train.js';
 import { lookOf, HUE, TINT, TINT_BELLY } from './week.js';
 import * as THREE from '../lib/three.module.min.js';
@@ -248,6 +249,7 @@ export function makeActions(W, S) {
   /** Back from the moon, by itself. */
   A.comeback = async () => { W.away = false; rebuild(true); g.visible = true; g.position.set(9, 26, -60); W.view({ at: [0, 4.5, -4], dist: 17, up: 1, turn: 0 }, .8); S.tune(); await flight([[9, 26, -60], [6, 15, -34], [-7, 8, -12], [-10, 5, 2]], 5.5, { chase: false, trail: 2 }); cam.home(1.2, { dist: 11 }); await landHome(); S.fanfare(); hearts(); await happy(); };
   addIsle(A, { W, S, d, g, pose, calm, turnTo, faceMe, hop, hearts, happy, mouth, dir, breath, asleep, toNight, zzz, FIRE, cam, bed, picks: () => picks });
+  const air = addFlight(A, { W, S, d, g, pose, calm, flight, landHome, home, cam });
 
   // ---------------------------------------------------------------- the free time: nothing to write, just being together
   const free = {
@@ -283,6 +285,7 @@ export function makeActions(W, S) {
     A, cam, free,
     /** Put the world as it is at this moment of the week. */
     setup(step, at0, P) {
+      air.stop();
       picks = P; day = step.day; free.stop(); W.stop(); d.in.rotation.z = 0; bed.at = null; for (const b of BUILD) b.v in (P.isle || {}) ? W.build(b.v, HUE[P.isle[b.v]]) : W.put('b_' + b.v, null); W.gift = null; W.look.on = 0; const egg = day < 3 || (day === 3 && step.am && !P.hatch), cold = day === 1 && step.am && !P.sunRise; W.moon.material.map = W.moonT[P.moonSmile && day === 2 && !step.am ? 1 : 0];
       W.night = step.am ? (cold ? .42 : 0) : .42; W.sun = step.am ? (cold ? .05 : .75) : .22; W.moonH = step.am ? 0 : .12; W.fireLit = !!P.campfire; W.lamp.color.set(0xffa040);
       e.g.visible = egg; e.in.rotation.set(0, 0, 0); e.in.scale.setScalar(1); e.g.position.set(SPOT.nest[0], ground(...SPOT.nest) + (P.nest ? .3 : .12), SPOT.nest[1]); e.paint(P.eggColor ? HUE[P.eggColor] : 0xf4ead2, P.crack ? 2 : P.knock ? 1 : 0);
@@ -292,7 +295,7 @@ export function makeActions(W, S) {
     },
     /** Where the eye rests between two actions; f and size: the place left free above the writing line. */
     bubble,
-    rest(secs = 1, o = {}) { return W.egg.g.visible ? cam.egg(secs, o) : W.away ? cam.wide(secs, o) : cam.home(secs, o); },
+    air, rest(secs = 1, o = {}) { if (air.on) return air.rest(secs, o); return W.egg.g.visible ? cam.egg(secs, o) : W.away ? cam.wide(secs, o) : cam.home(secs, o); },
     sleepNow: async () => { if (W.away) return; if (W.egg.g.visible) { await toNight(2); e.glow = 1; await W.wait(1); return; } if (d.p.lid < .9) { await bed.go(undefined, true); await asleep(); } await toNight(2); zzz(1e6); },
     setDay(x) { day = x; }, pose, calm, happy: async () => { if (W.egg.g.visible) { S.chirp(1.5); e.glow = 1; await shake(.5, .14, 24); } else if (!W.away) { S.chirp(rnd(.95, 1.25)); hearts(); await pose({ tilt: .25, jaw: .3 }, .2); await pose({ tilt: 0, jaw: 0 }, .3); } },
     nod: () => { if (W.egg.g.visible) { e.glow = Math.max(e.glow, .5); shake(.3, .05, 24); } else if (!W.away) { d.p.jaw = .2; W.tween(.3, (t) => { d.p.jaw = .2 * (1 - t); d.p.tilt = Math.sin(t * Math.PI) * .12; }); } },

@@ -13,6 +13,7 @@ import { shrink, savePhoto, listPhotos, deletePhoto, deletePlayerPhotos } from '
 import { cue } from './cues.js';
 import { T } from './i18n.js';
 import { makeThumbs } from './thumbs.js';
+import { airLine } from './flight.js';
 import { BUILD, buildLine, paintLine, useLine } from './isle.js';
 import { TRICKS, orderLine, fedBefore, tall } from './train.js';
 
@@ -102,13 +103,20 @@ async function freeTime(s) {
   const open = (text) => { $('caption').hidden = true; $('bar').hidden = false; $('bShow').hidden = true; $('line').textContent = nb(text); setCue(''); say(text); acts.rest(1, { f: .5 }); resize(); F.start(); };
   open(egg ? t.freeEgg : t.free);
   for (;;) {
-    const more = !egg && !tired, r = await need(Promise.race([ask((go) => { const top = [more && !ball ? btn(t.ball, () => go('ball'), 'btn plain') : null, more && orders < 2 && i >= 6 ? btn(t.order, () => go('order'), 'btn plain') : null, more && orders < 2 && i >= 6 ? btn(t.build, () => go('build'), 'btn plain') : null].filter(Boolean); $('free').replaceChildren(...(top.length ? [el('div', { class: 'row' }, top)] : []), btn(s.am ? t.freeAm : t.freePm, () => go('end'))); $('free').hidden = false; }), ...(tired ? [] : [clock])]));
+    const more = !egg && !tired, r = await need(Promise.race([ask((go) => { const top = [more && !ball ? btn(t.ball, () => go('ball'), 'btn plain') : null, more && orders < 2 && i >= 6 ? btn(t.order, () => go('order'), 'btn plain') : null, more && orders < 2 && i >= 6 ? btn(t.build, () => go('build'), 'btn plain') : null, more && orders < 1 && k.picks.fly ? btn(t.air, () => go('air'), 'btn plain') : null].filter(Boolean); $('free').replaceChildren(...(top.length ? [el('div', { class: 'row' }, top)] : []), btn(s.am ? t.freeAm : t.freePm, () => go('end'))); $('free').hidden = false; }), ...(tired ? [] : [clock])]));
     if (r === 'end') break; if (r === 'ball') { ball = true; $('line').textContent = nb(t.ballTip); say(t.ballTip); F.ball(); continue; }
     $('free').hidden = true; while (F.busy) await need(W.wait(.1));
     if (r === 'tired') { tired = true; await need(F.tired()); $('line').textContent = nb(t.sleepy); say(t.sleepy); continue; }
+    if (r === 'air') { F.stop(); ball = false; orders = 2; await need(flySession(s)); open(t.rest); continue; }
     F.stop(); ball = false; orders++; const site = r === 'build' && (buildLine(k, i, { free: orders }) || (orders % 2 ? paintLine(k, i, orders) : useLine(k, i, orders))); await need(playLine(s, site || orderLine(k, i, { free: orders }), false, true)); open(orders < 2 ? t.free : t.rest);
   }
   $('free').hidden = true; while (F.busy) await need(W.wait(.1)); F.stop(); $('bar').hidden = true; await need(acts.calm(.3));
+}
+/** A flight: three orders, one of them to find the rings, then home. */
+async function flySession(s) {
+  const k = store.k, air = acts.air; $('bar').hidden = true; air.onCome = () => tell(t.airCome); await need(air.start());
+  for (let n = 0; n < 3; n++) { const L = airLine(k, k.step, n); if (L.rings) await need(air.show(L.rings)); await need(playLine(s, L, false, true)); }
+  tell(t.airDone); await need(air.home()); $('caption').hidden = true; store.save();
 }
 let cur = null;
 async function playLine(s, L, isLast, extra) {
@@ -123,12 +131,12 @@ async function playLine(s, L, isLast, extra) {
   if (isLast && pad.slots.length > 1) { $('line').textContent = t.best; setCue(''); $('bShow').hidden = true; snd.say(t.best); await need(W.wait(.3)); pad.askPick(); await need(new Promise((res) => { pad.on.pick = res; })); }
   await need(W.wait(.7)); pad.end(); W.look.on = 0; Object.assign(W.d.p, { turn: 0, nod: 0 }); $('bar').hidden = true; cur = null; const c = $('caption'); c.replaceChildren(S.text.slice(0, S.from), el('b', { text: S.word }), S.text.slice(S.to)); c.hidden = false; snd.quiet = false; snd.say(S.text);
   if (L.bubble) (k.finds ||= []).push({ w: S.word, pic: L.bubble.pic });
-  else if (L.do === 'build') k.picks.isle[o.v] = ''; else if (L.do === 'paint') k.picks.isle[L.on] = o.v; else k.picks[L.do] = o.v || true; if (/^(eat|feed)/.test(L.do)) k.picks.fed.push(o.v); if (L.do === 'trick') k.tricks[o.v] = (k.tricks[o.v] || 0) + 1; if (!extra) k.at++; // written is written, even if the child leaves now
+  else if (L.do === 'air') (k.air ||= {})[o.v] = (k.air[o.v] || 0) + 1; else if (L.do === 'build') k.picks.isle[o.v] = ''; else if (L.do === 'paint') k.picks.isle[L.on] = o.v; else k.picks[L.do] = o.v || true; if (/^(eat|feed)/.test(L.do)) k.picks.fed.push(o.v); if (L.do === 'trick') k.tricks[o.v] = (k.tricks[o.v] || 0) + 1; if (!extra) k.at++; // written is written, even if the child leaves now
   store.save(); await need(acts.A[L.do](o.v, L, { ...o, lvl: Math.min(3, k.tricks[o.v] || 1) })); if (L.do === 'trick') { tell(o.fresh ? t.learnt : k.tricks[o.v] === 3 ? t.mastered : t.better); await need(Promise.all([W.wait(1.9), snd.said()])); } if (L.bubble && lang === 'fr' && L.bubble.tale) { c.replaceChildren(L.bubble.tale); await need(snd.said(3)); snd.say(L.bubble.tale); await need(Promise.all([W.wait(2.6), snd.said(6)])); }
   store.save(); await need(W.wait(.4)); c.hidden = true;
 }
 /** The dragon looks over the top of the paper while the child writes. */
-function framePeek(secs) { const top = $('bar').getBoundingClientRect().bottom, free = Math.max(70, pad.top - top), h = innerHeight, egg = W.egg.g.visible, tall = egg ? 2.9 : 2.3 * W.d.scale + .5, mid = egg ? 1.2 : 1.55 * W.d.scale + .1, D = Math.min(26, tall * h / (free * 2 * Math.tan(W.c.fov * Math.PI / 360))); const [x, z] = egg ? SPOT.nest : SPOT.home, y = (egg ? W.egg.g : W.d.g).position.y; W.view({ at: [x, y + mid, z], dist: D, exact: true, up: 1.1, turn: egg ? .1 : .3, f: (top + free / 2) / h }, secs); }
+function framePeek(secs) { const top = $('bar').getBoundingClientRect().bottom, free = Math.max(70, pad.top - top), h = innerHeight, egg = W.egg.g.visible; if (acts.air.on) { acts.air.peek((top + free / 2) / h, free, h); return; } const tall = egg ? 2.9 : 2.3 * W.d.scale + .5, mid = egg ? 1.2 : 1.55 * W.d.scale + .1, D = Math.min(26, tall * h / (free * 2 * Math.tan(W.c.fov * Math.PI / 360))); const [x, z] = egg ? SPOT.nest : SPOT.home, y = (egg ? W.egg.g : W.d.g).position.y; W.view({ at: [x, y + mid, z], dist: D, exact: true, up: 1.1, turn: egg ? .1 : .3, f: (top + free / 2) / h }, secs); }
 function showLine() {
   if (!cur || !pad.active) return; const { S, full } = cur, n = $('line'), at = pad.cur; n.replaceChildren(); let w = 0;
   [...S.text].forEach((ch, i) => { const mine = full || (i >= S.from && i < S.to); if (ch === ' ') { n.append(' '); return; } const c = mine ? 'todo' + (w === at ? ' now' : '') : ''; if (mine) w++; n.append(c ? el('span', { class: c, text: ch }) : ch); });

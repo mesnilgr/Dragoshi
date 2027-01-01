@@ -7,7 +7,7 @@ const TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 export const LOOP = 64, at = (a, r, y = 0) => V(Math.sin(a * TAU) * r, y, -Math.cos(a * TAU) * r);
 export const ARCHES = [.215, .74];
 
-const SAND = C(0xf6e3b0), ROCK = C(0x8d8894), ROCK2 = C(0xd9c6ab), SNOW = C(0xffffff), G1 = C(0x4fae45), G2 = C(0xa7dc55), G3 = C(0x2f8a4d);
+const SAND = C(0xf6e3b0), ROCK = C(0x8b86a0), ROCK2 = C(0xf0dcbc), SNOW = C(0xffffff), G1 = C(0x4fae45), G2 = C(0xa7dc55), G3 = C(0x2f8a4d);
 const lambert = new THREE.MeshLambertMaterial({ vertexColors: true });
 const mesh3 = (P, CO, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(CO, 3)); g.setIndex(I); g.computeVertexNormals(); return new THREE.Mesh(g, lambert); };
 const fbm = N.fbm, tint = (c, x, z) => c.copy(G1).lerp(G2, sm(.35, .7, fbm(x * .16 + 9, z * .16, 3))).lerp(G3, sm(.56, .8, fbm(x * .3, z * .3 + 5, 2)) * .6);
@@ -56,7 +56,7 @@ function floating(R, depth, seed) {
 }
 /** Falling water: from a to y0. */
 function fall(u, x, y, z, w, h, turn) {
-  const g = new THREE.PlaneGeometry(w, h, 6, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = .5 - p.getY(i) / h; p.setX(i, p.getX(i) * (1 + t * .35)); p.setZ(i, 1.8 * Math.sqrt(t) + Math.cos(p.getX(i) / w * 3) * .3); } g.translate(0, -h / 2, 0);
+  const g = new THREE.PlaneGeometry(w, h, 6, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = .5 - p.getY(i) / h; p.setX(i, p.getX(i) * (1 + t * .35)); p.setZ(i, 1.8 * Math.sqrt(Math.max(0, t)) + Math.cos(p.getX(i) / w * 3) * .3); } g.translate(0, -h / 2, 0);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...u }, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec2 q;uniform float t,n,warm;float h1(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
       void main(){float s=ns(vec2(q.x*16.,q.y*5.+t*2.6))*.6+ns(vec2(q.x*40.,q.y*9.+t*4.2))*.4;float e=smoothstep(0.,.16,q.x)*smoothstep(1.,.84,q.x);vec3 c=mix(vec3(.52,.84,.97),vec3(1.),smoothstep(.35,.7,s));c=mix(c,c*vec3(1.,.86,.80),warm);c*=1.-.55*n;gl_FragColor=vec4(c,e*(.62+.38*s)*smoothstep(0.,.22,q.y+s*.12));}` })); m.position.set(x, y, z); m.rotation.y = turn; m.renderOrder = 3; return m;
@@ -69,7 +69,7 @@ function arch(seed, pink) {
 }
 const tmp = C(0);
 function dolphin() {
-  const g = new THREE.SphereGeometry(1, 18, 12), p = g.attributes.position, CO = [], a = C(0x4c86b8), b = C(0xe9f4fb), c = C(0); for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = p.getY(i), t = (z + 1) / 2, w = .36 * Math.sin(Math.PI * cl(t * .9 + .06)) ** .8 * (t > .86 ? 1 - (t - .86) * 4 : 1) + .03; p.setXYZ(i, p.getX(i) / Math.max(.05, Math.sqrt(1 - z * z)) * w || 0, y / Math.max(.05, Math.sqrt(1 - z * z)) * w - z * z * .22 || 0, z * 1.25); c.copy(a).lerp(b, sm(.1, -.25, y)); CO.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(CO, 3)); g.computeVertexNormals();
+  const g = new THREE.SphereGeometry(1, 18, 12), p = g.attributes.position, CO = [], a = C(0x4c86b8), b = C(0xe9f4fb), c = C(0); for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = p.getY(i), t = (z + 1) / 2, w = .36 * Math.sin(Math.PI * cl(t * .9 + .06)) ** .8 * (t > .86 ? 1 - (t - .86) * 4 : 1) + .03; p.setXYZ(i, p.getX(i) / Math.max(.05, Math.sqrt(Math.max(0, 1 - z * z))) * w || 0, y / Math.max(.05, Math.sqrt(Math.max(0, 1 - z * z))) * w - z * z * .22 || 0, z * 1.25); c.copy(a).lerp(b, sm(.1, -.25, y)); CO.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(CO, 3)); g.computeVertexNormals();
   const fin = (x, y, z, rx, rz, s) => { const q = new THREE.ConeGeometry(.16, .5, 5); q.scale(1, 1, .3); const m = new THREE.Mesh(q, new THREE.MeshLambertMaterial({ color: 0x4580b0 })); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.scale.setScalar(s); return m; };
   return new THREE.Group().add(new THREE.Mesh(g, lambert), fin(0, .42, -.05, -.5, 0, 1).rotateY(Math.PI / 2), fin(.36, -.16, .35, 0, -2.1, .9), fin(-.36, -.16, .35, 0, 2.1, .9), fin(.2, -.2, -1.3, 0, -1.45, 1), fin(-.2, -.2, -1.3, 0, 1.45, 1));
 }

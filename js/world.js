@@ -109,7 +109,7 @@ class Dust {
     this.n = 420; this.q = []; this.add = add; const g = this.g = new THREE.BufferGeometry(), A = (k, s) => { const a = new THREE.BufferAttribute(new Float32Array(this.n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a.array; };
     this.P = A('position', 3); this.C = A('aC', 4); this.S = A('aS', 2);
     this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { map: { value: tex }, k: { value: 600 } },
-      vertexShader: 'attribute vec4 aC;attribute vec2 aS;uniform float k;varying vec4 c;varying float t;void main(){c=aC;t=aS.y;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=min(400.,aS.x*k/max(.1,-m.z));}',
+      vertexShader: 'attribute vec4 aC;attribute vec2 aS;uniform float k;varying vec4 c;varying float t;void main(){c=aC;t=aS.y;vec4 m=modelViewMatrix*vec4(position,1.);c.a*=smoothstep(.8,4.2,-m.z);gl_Position=projectionMatrix*m;gl_PointSize=min(400.,aS.x*k/max(.1,-m.z));}',
       fragmentShader: 'uniform sampler2D map;varying vec4 c;varying float t;void main(){vec4 x=texture2D(map,vec2((t+clamp(gl_PointCoord.x,.01,.99))/9.,1.-gl_PointCoord.y));if(x.a*c.a<.01)discard;gl_FragColor=vec4(c.rgb*x.rgb,x.a*c.a);}' });
     const pts = new THREE.Points(g, this.m); pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts);
   }
