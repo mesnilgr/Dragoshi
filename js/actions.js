@@ -5,6 +5,7 @@ import { addIsle } from './isle-acts.js';
 import { addFlight } from './flight.js';
 import { addMonth } from './month-acts.js';
 import { addJourneys, TRIPS, waiting } from './journey-acts.js';
+import { addFriend, abroad, needsAir } from './friend-acts.js';
 import { pictureOf } from './pictures.js';
 import { tall } from './train.js';
 import { lookOf, HUE, TINT, TINT_BELLY } from './week.js';
@@ -285,27 +286,34 @@ export function makeActions(W, S) {
   };
 
   // ---------------------------------------------------------------- around the actions
+  /** What the writing has put on the island. */
+  function dress(P) {
+    for (const b of BUILD) b.v in (P.isle || {}) ? W.build(b.v, HUE[P.isle[b.v]]) : W.put('b_' + b.v, null);
+    for (const k of ['nest', 'tree', 'keep', 'shells', 'fire']) W.put(k, null);
+    if (P.nest) W.nest(P.nest); if (P.tree) W.tree(P.tree); if (P.trip && P.answer) W.keep(P.trip); for (const [, a, v] of TRIPS) W.souvenir(v, !!P[a] && P.gift !== v); if (P.hatch) W.shells(); if (P.campfire) W.campfire(); W.fireLit = !!P.campfire;
+  }
   const api = {
     A, cam, free,
     /** Put the world as it is at this moment of the week. */
     setup(step, at0, P) {
       air.stop();
-      picks = P; day = step.day; free.stop(); W.stop(); d.in.rotation.z = 0; bed.at = null; for (const b of BUILD) b.v in (P.isle || {}) ? W.build(b.v, HUE[P.isle[b.v]]) : W.put('b_' + b.v, null); W.gift = null; W.look.on = 0; const egg = day < 3 || (day === 3 && step.am && !P.hatch), cold = day === 1 && step.am && !P.sunRise; W.moon.material.map = W.moonT[P.moonSmile && day === 2 && !step.am ? 1 : 0];
-      W.night = step.am ? (cold ? .42 : 0) : .42; W.sun = step.am ? (cold ? .05 : .75) : .22; W.moonH = step.am ? 0 : .12; W.fireLit = !!P.campfire; W.lamp.color.set(0xffa040);
+      picks = P; day = step.day; free.stop(); W.stop(); d.in.rotation.z = 0; bed.at = null; W.gift = null; W.look.on = 0; const egg = day < 3 || (day === 3 && step.am && !P.hatch), cold = day === 1 && step.am && !P.sunRise; W.moon.material.map = W.moonT[P.moonSmile && day === 2 && !step.am ? 1 : 0];
+      W.night = step.am ? (cold ? .42 : 0) : .42; W.sun = step.am ? (cold ? .05 : .75) : .22; W.moonH = step.am ? 0 : .12; W.lamp.color.set(0xffa040);
       e.g.visible = egg; e.in.rotation.set(0, 0, 0); e.in.scale.setScalar(1); e.g.position.set(SPOT.nest[0], ground(...SPOT.nest) + (P.nest ? .3 : .12), SPOT.nest[1]); e.paint(P.eggColor ? HUE[P.eggColor] : 0xf4ead2, P.crack ? 2 : P.knock ? 1 : 0);
-      for (const k of ['nest', 'tree', 'keep', 'shells', 'fire']) W.put(k, null);
-      if (P.nest) W.nest(P.nest); if (P.tree) W.tree(P.tree); if (P.trip && P.answer) W.keep(P.trip); for (const [, a, v] of TRIPS) W.souvenir(v, !!P[a] && P.gift !== v); if (P.hatch) W.shells(); if (P.campfire) W.campfire();
-      Object.assign(d.p, { lid: 0, jaw: 0, nod: 0, turn: 0, tilt: 0, tail: 0, fold: 1, flap: 0, walk: 0, legs: 0, sway: .6, squash: 0 }); W.s.add(g); W.away = waiting(P) || (P.trip && day === 4 && !step.am) || (day === 5 && step.am && !P.answer) || (!!P.farewell && !P.back); d.build(lookOf(P, day, !!P.become)); g.visible = !egg && !W.away; g.position.set(...home()); g.rotation.set(0, .32, 0); api.egg = egg;
+      dress(P);
+      Object.assign(d.p, { lid: 0, jaw: 0, nod: 0, turn: 0, tilt: 0, tail: 0, fold: 1, flap: 0, walk: 0, legs: 0, sway: .6, squash: 0 }); W.s.add(g); W.away = waiting(P) || (P.trip && day === 4 && !step.am) || (day === 5 && step.am && !P.answer) || (!!P.farewell && !P.back); d.build(lookOf(P, day, !!P.become)); g.visible = !egg && !W.away; g.position.set(...home()); g.rotation.set(0, .32, 0); api.egg = egg; pals.place(P, step);
     },
     /** Where the eye rests between two actions; f and size: the place left free above the writing line. */
     bubble,
     air, rest(secs = 1, o = {}) { if (air.on) return air.rest(secs, o); return W.egg.g.visible ? cam.egg(secs, o) : W.away ? cam.wide(secs, o) : cam.home(secs, o); },
-    sleepNow: async () => { if (W.away) return; if (W.egg.g.visible) { await toNight(2); e.glow = 1; await W.wait(1); return; } if (d.p.lid < .9) { await bed.go(undefined, true); await asleep(); } await toNight(2); zzz(1e6); },
+    needsAir, aloft: () => pals.aloft(), get abroad() { return abroad(picks); },
+    sleepNow: async () => { if (W.away) return; if (abroad(picks)) { await asleep(); await toNight(2); zzz(1e6); return; } if (W.egg.g.visible) { await toNight(2); e.glow = 1; await W.wait(1); return; } if (d.p.lid < .9) { await bed.go(undefined, true); await asleep(); } await toNight(2); zzz(1e6); },
     setDay(x) { day = x; }, pose, calm, happy: async () => { if (W.egg.g.visible) { S.chirp(1.5); e.glow = 1; await shake(.5, .14, 24); } else if (!W.away) { S.chirp(rnd(.95, 1.25)); hearts(); await pose({ tilt: .25, jaw: .3 }, .2); await pose({ tilt: 0, jaw: 0 }, .3); } },
     nod: () => { if (W.egg.g.visible) { e.glow = Math.max(e.glow, .5); shake(.3, .05, 24); } else if (!W.away) { d.p.jaw = .2; W.tween(.3, (t) => { d.p.jaw = .2 * (1 - t); d.p.tilt = Math.sin(t * Math.PI) * .12; }); } },
   };
   const month = addMonth(A, { W, S, d, g, pose, calm, turnTo, faceMe, walk, hop, hearts, happy, mouth, dir, breath, toNight, home, cam, api, sprite, sticker, bubTex, goHome, flight, landHome, rebuild, FIRE, BREATH, at, picks: () => picks, lang: () => api.lang || 'fr', storyPic: (L, o) => sticker(pictureOf(o.fr)) }); void month;
   const trips = addJourneys(A, { W, S, d, g, pose, calm, turnTo, faceMe, walk, hop, hearts, happy, mouth, dir, breath, toNight, home, cam, api, goHome, flight, landHome, nose, ride, lookScale: () => lookOf(picks, day).scale, BREATH, FIRE, picks: () => picks, month });
+  const pals = addFriend(A, { W, S, d, g, pose, calm, turnTo, faceMe, walk, hop, hearts, happy, mouth, dir, breath, toNight, home, cam, goHome, landHome, flight, month, trips, air, api, BREATH, FIRE, makeBall, zzz, asleep, picks: () => picks, redress: (back) => { const P = back ? { ...picks, home24: true } : picks, x = g.visible; dress(P); pals.place(P, { day, am: true }); g.visible = x; } });
   const breath0 = A.bigBreath; A.bigBreath = (v, ...a) => (v === 'sea' ? month.sea() : breath0(v, ...a));
   /** One more stage of its life: new ornaments, and a roar to show them. */
   A.stage = async (v) => { await A.become(String(v).replace(/^\d/, '')); await cam.home(.8, { dist: 10.5, turn: -.25 }); await turnTo(.9, .4); await pose({ nod: -.3 }, .3); pose({ jaw: 1, nod: -.1, fold: 0 }, .12); S.roar(); await breath(1.3, { c: FIRE[picks.fireColor] || FIRE.orange, light: 16, n: 90, sp: 6.5, up: .25 }); W.burst('star', g.position.clone().add(V(0, 1.6, 0)), 40, { c: [0xffe066, 0xffffff, d.look.wing], size: .36, sp: 4.5, up: 3.5 }); await calm(.4); await faceMe(); await happy(); };

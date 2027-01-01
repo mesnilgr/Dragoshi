@@ -117,5 +117,5 @@ export function addMonth(A, C) {
   const seaBreath = async () => {
     const b = bottle(), p = { x: BEACH[0] + 1, z: BEACH[1] + 1.1, a: 3 }; b.scale.setScalar(1.1); W.temp.add(b); const off = float(b, p); view(1.1); await walk(BEACH[0] - .3, BEACH[1] - 1.5, 5); await turnTo(.45, .3); for (let i = 0; i < 2; i++) { S.blow(.6); await pose({ nod: -.3 - i * .15, squash: -.08 - i * .05 }, .5); } pose({ jaw: .9, nod: .05 }, .12); S.blow(3.4); const sail = W.tween(4.4, (t) => { const k = t * t; p.x = lerp(BEACH[0] + 1, 16, k); p.z = lerp(BEACH[1] + 1.1, 30, k); p.a = 3 + t * 2; }, (t) => t); await breath(3, { kind: 'soft', tile: 'smoke', c: [0xffffff, 0xdff2ff], n: 46, sp: 8.5, size: .42, grow: 1.9, life: 1, up: -.02, g: -.2, spread: .8 }); await pose({ jaw: 0, nod: 0, squash: 0 }, .3); await sail; S.fanfare(); W.burst('star', b.position, 16, { c: [0xffe066, 0xffffff], size: .8, sp: 3, up: 3 }); off(); W.temp.remove(b); await turnTo(-.3, .4); hearts(); S.chirp(1.3); await W.wait(.6); cam.home(1.3); await goHome(5); await happy();
   };
-  return { sea: seaBreath, SKY, COUNT, beam, glow, parchment, shore, back, canvas, old, chart, hold, dim };
+  return { sea: seaBreath, SKY, COUNT, beam, glow, parchment, shore, back, canvas, old, chart, hold, dim, bottle, BEACH, view };
 }

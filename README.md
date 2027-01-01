@@ -30,6 +30,8 @@ Site statique, modules JavaScript, sans étape de build. Rien n'est chargé depu
 | `js/words.js` | les mots des bulles : image, genre, difficulté, phrase à écouter |
 | `js/actions.js` | ce que chaque phrase provoque |
 | `js/isle.js`, `js/isle-acts.js`, `js/build.js` | les constructions de l'île : phrases, actions, modèles |
+| `js/month.js`, `js/month-acts.js`, `js/pictures.js` | semaines 2 à 4 : phrases, choix, livres du soir ; constante `STORY` dans `js/week.js` = nombre de moments ouverts après la première semaine |
+| `js/journey-acts.js`, `js/friend-acts.js` | les scènes des voyages (semaine 3), de l'ami et de la fête (semaine 4) |
 | `js/flight.js`, `js/sky.js` | le vol par consignes écrites, ses figures et ses anneaux ; l'archipel survolé |
 | `js/shell.js` | la coquille de l'œuf : fissures, morceaux, éclosion |
 | `js/world.js` | île, ciel, mer, œuf, particules, caméra, horloge du jeu |

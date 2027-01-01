@@ -83,7 +83,7 @@ export const WEEK = [
  */
 /** The moment number i: the first week, then the days on the island. */
 /** How many moments of the story can be played; after them, the island goes on for as long as the child likes. */
-export const STORY = 28;
+export const STORY = 42;
 export const stepAt = (i) => WEEK[i] || (i - WEEK.length < STORY ? MORE[i - WEEK.length] : islandStep(i));
 /** The lines of a moment of the story: those the game makes by itself, and the choices, three at most. */
 function storyLines(i, kid, lang, drawable) {

@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { Dragon } from './dragon.js';
 import { FOOD, KEEP, TREES, Egg, atlas, TILES, V, TAU, group, mesh, star5 } from './world.js';
 import { building } from './build.js';
+import { LOOK, WEAR } from './friend-acts.js';
 import * as N from './nature.js';
 import { lookOf, HUE } from './week.js';
 
@@ -27,6 +28,7 @@ export function makeThumbs(W) {
   const crescent = () => { const q = new THREE.Shape(); q.absarc(0, 0, .85, .9, TAU - .9, false); q.absarc(.52, 0, .67, TAU - 1.55, 1.55, true); const m = mesh(new THREE.ExtrudeGeometry(q, { depth: .12, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 3, curveSegments: 30 }), 0xffe08a, [.1, 0, 0], [0, .25, -.45]); return m; };
   const bubble = (x, y, r) => sign('bubble', 0x69b8ea, x, y, 0, r);
 
+  const friend = (picks) => { const q = new Dragon(); q.build({ ...LOOK(picks), wings: .52, baby: .74, lv: 0, scale: .75 }); q.blink = 9; q.update(.01); q.g.rotation.y = .35; return q.g; };
   /** What each card shows. Returns [object, height of its middle, size of the view]. */
   function scene(act, v, picks, day) {
     const A = (pose, o, ...more) => [group(actor(picks, day, pose, o), ...more), o.look ?? 1.15, o.size ?? 3.6];
@@ -44,8 +46,16 @@ export function makeThumbs(W) {
       case 'blow': return [v === 'bubbles' ? group(bubble(-.3, -.2, 1.3), bubble(.55, .35, .85), bubble(.5, -.6, .5), bubble(-.5, .75, .45)) : v === 'flowers' ? flower(0xff8fb8) : v === 'hearts' ? group(sign('heart', 0xff5a7a, -.15, -.1, 0, 1.5), sign('heart', 0xff9fb8, .65, .55, 0, .8)) : v === 'notes' ? group(sign('note', EMBER, -.35, .1, 0, 1.4, .1), sign('note', 0x2f6fd0, .55, -.15, 0, 1.1, -.15)) : star5(.85, 0xffcf4a), 0, 2.3];
       case 'tree': { const t = TREES[v](); return [t, v === 'fir' ? 2.7 : 2.6, 6.2]; }
       case 'flyHow': { const o = { rot: v === 'far' ? 2.6 : .95, y: .6, size: v === 'far' ? 6.5 : 6.2, look: v === 'far' ? 1.4 : 1.55, tilt: 0 }, f = { fold: 0, legs: 1 }; return A(f, o, ...(v === 'high' ? [cloud().translateX(-1).translateY(.2), up(2.3, .2, 2.8, EMBER)] : v === 'fast' ? [0, 1, 2].map((i) => mesh(new THREE.CapsuleGeometry(.05, 1 - i * .2, 3, 8).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5aa9dd, toneMapped: false }), [-2.1 + i * .1, .75 + i * .6, -.3])) : [N.farIsland(1.8, 3, 5, .6).translateX(1.5).translateY(-.2)])); }
-      case 'count': return [v === 'cloud' ? cloud() : star5(.85, 0xffcf4a), 0, 2.4];
+      case 'signal': case 'count': return [v === 'cloud' ? cloud() : star5(.85, 0xffcf4a), 0, 2.4];
       case 'skyDraw': return [v === 'star' ? star5(.85, 0xffcf4a) : v === 'flower' ? flower(0xff8fb8) : crescent(), 0, 2.4];
+      case 'air': if (v === 'back') return A({ fold: 0, legs: .8, lid: .4 }, { y: 1.6, rot: .5, tilt: Math.PI, size: 4.6, look: .9 }); else { const T = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n)), s = Math.sin, k = Math.cos, L = { left: T(12, (t) => [.75 - 1.65 * t ** 1.9, -1 + 1.5 * s(t * 1.57)]), right: T(12, (t) => [-.75 + 1.65 * t ** 1.9, -1 + 1.5 * s(t * 1.57)]), up: T(12, (t) => [-.5 + .5 * t, -1 + 1.9 * t ** 1.4]), down: T(12, (t) => [-.5 + .5 * t, 1 - 1.9 * t ** 1.4]), loop: T(44, (t) => { const q = Math.max(0, Math.min(1, (t - .25) / .5)) * 6.283; return [.68 * s(q) + (t < .25 ? (t - .25) * 4.4 : t > .75 ? (t - .75) * 4 : 0), -.62 + .68 * (1 - k(q))]; }), dive: T(16, (t) => (t < .3 ? [-1 + t * 2.4, .75 + .2 * s(t * 5)] : [-.28 + (t - .3) * .75, .93 - (t - .3) * 2.5])), twist: T(60, (t) => [-1.05 + 2 * t + .16 * s(t * 25), .42 * k(t * 25)]), climb: T(10, (t) => [.12 * s(t * 3), -1 + 1.9 * t]), waves: T(40, (t) => [-1.05 + 2 * t, .3 * s(t * 18.8)]), zig: [[-1, -.5], [-.6, .5], [-.2, -.5], [.2, .5], [.6, -.5], [.95, .4]], eight: T(48, (t) => { const a = t * 5.9 + .2; return [.55 * s(a * 2), .85 * k(a)]; }) }[v]; if (!L) return null;
+        const C3 = new THREE.CatmullRomCurve3(L.map(([x, y], i) => V(x, y, i / L.length * .25)), false, 'catmullrom', v === 'zig' ? .05 : .5), m = new THREE.MeshLambertMaterial({ color: v === 'waves' ? 0x2fa9d8 : EMBER, emissive: v === 'waves' ? 0x2fa9d8 : EMBER, emissiveIntensity: .35 }), e = C3.getPoint(1), q = e.clone().sub(C3.getPoint(.965)).normalize(), tip = new THREE.Mesh(new THREE.ConeGeometry(.25, .46, 16), m); tip.position.copy(e).addScaledVector(q, .12); tip.quaternion.setFromUnitVectors(V(0, 1, 0), q); return [group(new THREE.Mesh(new THREE.TubeGeometry(C3, 120, .095, 10), m), tip, mesh(new THREE.SphereGeometry(.095, 12, 8), m, [L[0][0], L[0][1], 0])), 0, 2.9]; }
+      case 'friend': return FOOD[v] ? [FOOD[v](), 0, 1.2] : [friend(picks), .95, 3.9, .3];
+      case 'duo': v = { race: 'zig' }[v] || v; if (v === 'jump') return A({ legs: .5, jaw: .3 }, { y: .75, size: 3.9, look: 1.4 }, shade(.8)); return scene('air', v, picks, day);
+      case 'deco': { const L = [0xff5f6d, 0xffc93d, 0x4aa8ff]; return [v === 'flowers' ? flower(0xff8fb8) : group(...L.map((c, i) => v === 'balloons' ? group(mesh(new THREE.SphereGeometry(.42, 20, 14), c, [(i - 1) * .62, i === 1 ? .55 : .2, i === 1 ? -.2 : 0], [0, 0, 0], [1, 1.2, 1], { roughness: .25 }), mesh(new THREE.CylinderGeometry(.015, .015, 1.1, 5), 0x8a7f70, [(i - 1) * .4, -.55, 0], [0, 0, (1 - i) * .35])) : group(mesh(new THREE.SphereGeometry(.36, 20, 14), c, [(i - 1) * .78, i === 1 ? -.25 : .1, 0], [0, 0, 0], [1, .95, 1], { emissive: c, emissiveIntensity: .3 }), mesh(new THREE.CylinderGeometry(.14, .14, .1, 12), 0xffd257, [(i - 1) * .78, i === 1 ? .12 : .47, 0]), mesh(new THREE.CylinderGeometry(.02, .02, .5, 5), 0x5b4a3a, [(i - 1) * .78, i === 1 ? .42 : .77, 0])))), 0, 2.5]; }
+      case 'wear': { const o = WEAR[v](); return [o, v === 'scarf' ? -.2 : .3, v === 'scarf' ? 2.1 : 1.9, .25]; }
+      case 'fireworks': { const G = new THREE.Group(), n = 9; for (let i = 0; i < n; i++) { const a = i / n * TAU, c = v === 'rainbow' ? [0xff5f6d, 0xff9a3d, 0xffc93d, 0x59c96b, 0x4aa8ff, 0xa97bff][i % 6] : v === 'flowers' ? 0xff6fa8 : 0xffb020, o = v === 'flowers' ? flower(c) : star5(.5, c); o.scale.setScalar(v === 'flowers' ? .26 : .4); o.position.set(Math.cos(a) * .85, Math.sin(a) * .85, 0); G.add(o, mesh(new THREE.CylinderGeometry(.02, .045, .42, 6), c, [Math.cos(a) * .4, Math.sin(a) * .4, 0], [0, 0, a - Math.PI / 2])); } return [G, 0, 2.5]; }
+      case 'sky': { const c = { green: [0x12c95a, 0x7dffa0], pink: [0xff5fb0, 0xffb8e4], blue: [0x3f8cff, 0x9fe0ff] }[v]; if (!c) return null; return [group(...[0, 1, 2, 3, 4, 5, 6].map((i) => mesh(new THREE.BoxGeometry(.24, 1.5 + .35 * Math.sin(i * 1.9), .1), c[i % 2], [(i - 3) * .25, .12 * Math.sin(i * 1.1), 0], [0, 0, .06]))), 0, 2.4]; }
       case 'gift': case 'keepsake': return [KEEP[v](), 0, v === 'clouds' ? 1.15 : 1.35];
       case 'stage': v = String(v).replace(/^\d/, ''); // falls through
       case 'become': return v === 'strong' ? A({ fold: 0, nod: -.15, squash: -.03 }, { rot: 0, size: 4.9, look: 1.3 }) : v === 'pretty' ? A({ tilt: .25, lid: .1 }, { size: 3.9, look: 1.3 }, ...[[-1.3, 2.5, .7], [1.3, 2.3, .9], [1.5, 1.1, .5], [-1.5, 1.3, .45]].map(([x, y, q]) => sign('star', 0xffc23d, x, y, 0, q))) : A({ nod: -.2 }, { rot: .4, size: 4.7, look: 1.35 }, up(1.9, .1, 2.7, EMBER));
@@ -56,7 +66,7 @@ export function makeThumbs(W) {
   const mountain = () => { const a = N.farIsland(1.5, 2.9, 2, .55); return a; };
 
   return function thumb(act, v, picks, day) {
-    const D = /trick|answer|flyHow|become/.test(act), key = act + v + (D || act === 'eggPlay' ? JSON.stringify(picks) + day : ''); if (cache.has(key)) return cache.get(key);
+    const D = /trick|answer|flyHow|become|stage|friend|duo/.test(act), key = act + v + (D || act === 'eggPlay' ? JSON.stringify(picks) + day : ''); if (cache.has(key)) return cache.get(key);
     let r = null; try { r = scene(act, v, picks, day); } catch (e) { console.error(e); } if (!r) return null; const [o, y, size, lift = .18] = r; o.traverse((q) => { if (q.isMesh) q.castShadow = q.receiveShadow = false; q.frustumCulled = false; }); s.add(o);
     const S = 224, R = W.r, dist = size / 2 / Math.tan(12 * Math.PI / 180), px = R.getPixelRatio(), cc = R.getClearColor(new THREE.Color()), sh = R.shadowMap.autoUpdate, W0 = Math.min(S, R.domElement.width, R.domElement.height);
     c.position.set(0, y + dist * lift, dist); c.lookAt(0, y, 0); R.shadowMap.autoUpdate = false; R.setClearColor(PAPER, 1); R.setViewport(0, 0, W0 / px, W0 / px); R.setScissor(0, 0, W0 / px, W0 / px); R.setScissorTest(true); R.render(s, c);

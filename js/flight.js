@@ -36,7 +36,7 @@ export function airLine(kid, i, round) {
 export function addFlight(A, x) {
   const { W, S: snd, d, g, pose, calm, flight, landHome, home, cam } = x, air = { on: false, a: 0, rings: [], got: 0 }, F = V(), R = V(), base = (a, o = {}, out = V()) => { const r = LOOP - (o.s || 0), q = at(a, r, 17 + 2.2 * sin(a * TAU * 2) + (o.u || 0)); return out.copy(q).addScaledVector(F.set(cos(a * TAU), 0, sin(a * TAU)), o.a || 0); };
   const qT = new THREE.Quaternion(), m4 = new THREE.Matrix4(), ahead = (a) => V(cos(a * TAU), 0, sin(a * TAU)), right = (a) => V(-sin(a * TAU), 0, cos(a * TAU));
-  let mv = null, t = 0, a0 = 0, prev = V(), speed = 10, smoke = null, flapN = 0, mode = 'front', f = .4, D = 7, waiting = [];
+  let mv = null, t = 0, a0 = 0, prev = V(), speed = 10, smoke = null, flapN = 0, mode = 'front', f = .4, D = 7, waiting = [], wall = null;
   const pose0 = () => Object.assign(d.p, { fold: 0, legs: 1, walk: 0, squash: 0, sway: .3, lid: 0 });
   const where = (k) => base(a0 + mv.go * k / (LOOP * TAU), mv.f(k));
   const aim = (dir, up, roll, soft) => { const z = dir.clone().normalize(), y = up.clone().addScaledVector(z, -up.dot(z)); if (y.lengthSq() < 1e-4) return; y.normalize(); const s = V().crossVectors(y, z); m4.makeBasis(s, y, z); qT.setFromRotationMatrix(m4); if (roll) qT.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), roll)); g.quaternion.slerp(qT, soft); };
@@ -73,9 +73,11 @@ export function addFlight(A, x) {
     return { pos: c, at: p.clone().addScaledVector(T, big ? 0 : 2.5).addScaledVector(off, big ? -.25 : 0).add(V(0, .3, 0)) };
   };
   const look = (m, o = {}) => { mode = m; f = o.f ?? .5; D = (o.D || 8.5) * (o.exact ? 1 : W.back); W.track(eye, m === 'front' ? 5 : 6.5, .5 - f); };
-  air.rest = (secs, o = {}) => look(waiting.length ? 'behind' : 'front', { f: o.f ?? .42, D: 9.5 });
+  air.rest = (secs, o = {}) => look(waiting.length || wall ? 'behind' : 'front', { f: o.f ?? .42, D: 9.5 });
   air.peek = (fy, free, h) => { const tall = 2.7 * d.scale + .7; look('front', { f: fy, exact: true, D: Math.min(24, tall * h / (free * 2 * Math.tan(W.c.fov * PI / 360))) }); speed = 5; };
-  air.stop = () => { air.on = false; W.air && W.openSky(false); air.rings = []; mv = null; waiting = []; W.grass.visible = true; };
+  air.stop = () => { air.on = false; W.air && W.openSky(false); air.rings = []; mv = null; waiting = []; wall = null; W.grass.visible = true; };
+  /** A large cloud in the way, always just ahead until the order is written. */
+  air.block = () => { const m = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xa9bede, emissiveIntensity: .45, transparent: true }), G = new THREE.Group(); for (const [x, y, z, r] of [[0, 0, 0, 3], [-3, -.5, .4, 2.3], [3, -.4, -.3, 2.4], [-1.5, 1.6, -.4, 2], [1.6, 1.7, .3, 2.1], [0, -1.5, .8, 2.3], [-4.8, -1, 0, 1.4], [4.9, -.9, 0, 1.5]]) { const q = new THREE.Mesh(air.ball ||= new THREE.SphereGeometry(1, 24, 18), m); q.position.set(x, y, z); q.scale.set(r, r * .86, r); G.add(q); } wall = { G, m, free: 0 }; W.temp.add(G); const me = wall, off = W.each((dt) => { if (!me.free) { const q = base(air.a + 27 / (LOOP * TAU)); G.position.lerp(q, me.seen ? 1 - Math.exp(-6 * dt) : 1); G.lookAt(G.position.clone().add(ahead(air.a))); me.seen = 1; } else { me.free += dt; m.opacity = cl(1 - (me.free - 3.4) / 1.2); if (me.free > 4.6) { W.temp.remove(G); off(); } } }); look('behind'); snd.chirp(.8); return W.wait(1.6); };
   /** Off it goes, from the meadow up to the path. */
   air.start = async () => {
     const h = home(); W.openSky(true); air.got = air.hit = 0; air.rings = []; await cam.home(.8, { dist: 10, turn: 0 }); await pose({ squash: .28, fold: 0 }, .45); snd.hop(); snd.flap(); pose({ squash: 0, legs: 1 }, .2); W.burst('smoke', g.position, 16, { c: 0xf4e6c0, size: .5, sp: 3.4, up: .6, life: .8 }); snd.fanfare(); const a = -.085, p = base(a), q = p.clone().addScaledVector(ahead(a), -12);
@@ -86,6 +88,7 @@ export function addFlight(A, x) {
   A.air = async (v, L) => {
     const m = moveOf(v) || MOVES[0]; look('behind'); // a bridge of rock just ahead: through it first, at full speed
     const gap = () => Math.min(...ARCHES.map((b) => ((b - air.a) % 1 + 1) % 1)) * LOOP * TAU; if (gap() < m.go + 22 && gap() > 0) { const far = gap() + 9; speed = 20; snd.blow(1.6); await W.wait(far / 20); } speed = 9; await W.wait(.35);
+    if (wall) { wall.free = .01; wall = null; }
     a0 = air.a; const same = !L || !L.rings || L.rings === v, T = m.rings; mv = m; const pts = T.map((k) => where(k)), dirs = T.map((k) => where(Math.min(1, k + .012)).sub(where(k - .012))); mv = null;
     if (waiting.length && !same) { snd.chirp(.9); if (air.onCome) air.onCome(); }
     const old = waiting; waiting = []; T.forEach((k, i) => { const r = old[i] || ring(i, k); r.userData.wait = null; r.userData.t = k; const from = r.position.clone(), q = r.quaternion.clone(), to = new THREE.Quaternion().setFromRotationMatrix(m4.lookAt(dirs[i], V(), Math.abs(dirs[i].y) > dirs[i].length() * .95 ? V(1, 0, 0) : UP)); if (old[i]) W.tween(.5, (e) => { r.position.lerpVectors(from, pts[i], e); r.quaternion.slerpQuaternions(q, to, e); }); else { r.position.copy(pts[i]); r.quaternion.copy(to); } }); for (const r of old.slice(T.length)) { r.userData.wait = null; r.userData.done = true; r.userData.out = .1; }
@@ -95,5 +98,7 @@ export function addFlight(A, x) {
   air.home = async () => {
     look('behind'); air.off(); air.on = false; const a = air.a, p = g.position.clone(), q = base(a + .05), i = at(a + .09, 44, 17), j = at(a + .07, 24, 11); const y = V(0, 0, 1).applyQuaternion(g.quaternion); g.rotation.order = 'YXZ'; g.rotation.set(0, Math.atan2(y.x, y.z), 0); await flight([[p.x, p.y, p.z], [q.x, q.y, q.z], [i.x, i.y, i.z], [j.x, j.y, j.z], [-9, 6.5, 7]], 5.4, { trail: 1, dist: 9.5 }); cam.home(1.3, { dist: 11 }); await landHome(); air.stop(); snd.fanfare();
   };
+  /** Leaves the path for another island: change() puts it there while nobody looks. */
+  air.leave = async (change) => { look('behind'); speed = 12; for (let i = 0; i < 26; i++) { W.puff('soft', 'smoke', g.position, { at: [rnd(-5, 5), rnd(-2, 3), rnd(-5, 5)], v: [0, .2, 0], c: 0xffffff, size: 5, grow: 2, life: 1.6, a: .9 }); } snd.blow(1.4); await W.wait(.5); change(); await W.wait(.7); await air.home(); };
   return air;
 }

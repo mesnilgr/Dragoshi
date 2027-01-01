@@ -183,7 +183,7 @@ export class World {
   }
 
   island() {
-    const s = this.s, r = N.chance(3); s.add(N.land(ground));
+    const s = this.s, r = N.chance(3); s.add(this.soil = N.land(ground));
     const free = (x, z, m = 1) => Object.entries(SPOT).every(([k, p]) => Math.hypot(x - p[0], z - p[1]) > ({ pool: 2.25, rock: 1.9, nest: .8, keep: .7, fire: .8, tree: .5, home: 0 })[k] * m) && BUILD.every((b) => !b.r || Math.hypot(x - b.at[0], z - b.at[1]) > b.r * m);
     this.grass = N.grass(ground, (x, z) => free(x, z)); s.add(this.grass, N.flowers(ground, (x, z) => free(x, z, 1.1) && Math.hypot(x - SPOT.home[0], z - SPOT.home[1]) > 1.3));
     const rock = (x, z, R, sq = .7, moss = .5, y) => { const m = N.stone(R, r(99), sq, moss); m.position.set(x, (y ?? ground(x, z)) + R * sq * .3, z); m.rotation.y = r(TAU); s.add(m); };
@@ -195,6 +195,12 @@ export class World {
     for (let i = 0; i < 17; i++) { const a = i / 17 * TAU + r(.1), q = r(1.95, 2.12); rock(SPOT.pool[0] + Math.cos(a) * q, SPOT.pool[1] + Math.sin(a) * q, r(.2, .4), .75, .3); }
     for (const [dx, dz, q] of [[-.9, -.8, .34], [-.35, -1.15, .24], [1.1, .5, .28]]) { const p = mesh(new THREE.CircleGeometry(q, 20, .25, TAU - .5).rotateX(-Math.PI / 2), 0x5fb653, [SPOT.pool[0] + dx, .58, SPOT.pool[1] + dz], [0, r(TAU), 0], 1, { side: THREE.DoubleSide }); p.castShadow = false; p.renderOrder = 3; s.add(p); }
   }
+
+  /** Another island, other colours: the meadow and its grass take this tint, or theirs again. */
+  tint(c, blades = c) { const k = c || [1, 1, 1], f = (m, a) => m.color.setRGB(...a); f(this.soil.material, k); this.grass.traverse((o) => { if (o.material) f(o.material, c ? blades : k); }); }
+  /** A hat or a scarf: it follows the head, or the neck. */
+  dressUp(o) { this.wear = o; o.userData.lift ||= 0; o.userData.s ??= 1; if (!o.parent) this.s.add(o); if (this.worn && this.worn !== o) this.s.remove(this.worn); this.worn = o; }
+  worns() { const o = this.worn, d = this.d; if (!o) return; if (this.wear !== o || !d.g.visible) { o.visible = this.wear === o && d.g.visible; if (this.wear !== o) { this.s.remove(o); this.worn = null; } return; } o.visible = true; const u = o.userData, h = d.head0, at = (x, y, z) => (u.neck ? d.in.localToWorld(V(0 + x, .56 + y, 1.38 + z)) : d.at(V(h.x + x, h.y + y, h.z + z))), p = at(0, u.neck ? 0 : .47, u.neck ? 0 : -.38), up = at(0, u.neck ? 1 : 1.47, u.neck ? .42 : -.48).sub(p), fw = at(0, u.neck ? -.42 : .47, u.neck ? 1 : .62).sub(p), side = V().crossVectors(up.normalize(), fw).normalize(); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, V().crossVectors(side, up))); o.position.copy(p).addScaledVector(V(0, 1, 0), u.lift); o.scale.setScalar(d.scale * u.s * (u.neck ? 1 : .8)); }
 
   // ---------------------------------------------------------------- things that stay once written
   put(name, obj, spot, lift = 0) { if (this.stay[name]) this.s.remove(this.stay[name]); this.stay[name] = obj; if (!obj) return null; obj.position.set(spot[0], ground(...spot) + lift, spot[1]); this.s.add(obj); return obj; }
@@ -241,6 +247,7 @@ export class World {
     for (const j of this.jobs.slice()) { if (j.dead) continue; if (j.every) { j.every(dt); continue; } j.t += dt; const k = Math.min(1, j.t / j.secs); if (j.fn) j.fn(k); if (k >= 1) { j.dead = true; j.res(); } }
     this.jobs = this.jobs.filter((j) => !j.dead);
     const d = this.d; if (d.g.visible) { if (this.look.on) { d.p.turn = clamp(this.look.x, -.6, .6); d.p.nod = clamp(this.look.y, -.3, .5); } d.update(dt); }
+    for (const q of this.pals || []) if (q.g.visible) { q.u.uRim.value.copy(d.u.uRim.value); q.u.uRimK.value = d.u.uRimK.value; q.update(dt); } this.worns();
     const e = this.egg; e.glow = Math.max(0, e.glow - dt * .35); e.mat.emissiveIntensity = Math.min(1, e.glow) * .6 + this.night * (.16 + .1 * Math.sin(this.time * 2.4)); e.mat.userData.u.heat.value = Math.min(1.5, .12 + this.night * .5 + e.glow * .9 + .1 * Math.sin(this.time * 2.1)); { const on = e.g.visible; inside.emissiveIntensity = on ? Math.min(1.2, e.glow) * .22 : 0; inside.color.setHex(on && !e.open ? 0x9a7448 : 0xfff1d8); } 
     const raw = this.night, n = sm(.42, 1, raw), warm = Math.max(sm(0, .3, raw) * (1 - sm(.5, .95, raw)), clamp((.3 - this.sun) * 3.4, 0, 1) * (1 - sm(.3, .8, raw))); this.su.n.value = n; this.su.warm.value = warm; this.su.sun.value.set(-.34, this.sun * .5 - .03, -.85);
     const day = 1 - n, W3 = (c, a, b, d) => c.setRGB(...[0, 1, 2].map((q) => lerp(lerp(a[q], b[q], warm), d[q], n)), THREE.SRGBColorSpace);

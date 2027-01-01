@@ -92,8 +92,8 @@ async function start() {
   acts.lang = lang; if (s.arrive && !k.picks[(s.lines.find((l) => l.do === 'answer') || {}).key || 'answer']) await need(acts.A.arrive(s.arrive));
   if (s.back && !k.picks.back) { await need(acts.A.comeback()); k.picks.back = true; store.save(); }
   const lines = linesOf(i, k, lang, drawable);
-  for (let n = k.at; n < lines.length; n++) { if (!s.am && n === lines.length - 1) await need(freeTime(s)); const fly = lines[n].do === 'air'; if (fly && !acts.air.on) { $('bar').hidden = true; await need(acts.air.start()); }
-    await need(playLine(s, lines[n], n === lines.length - 1)); k.at = n + 1; store.save(); if (fly && (lines[n + 1] || {}).do !== 'air') { $('caption').hidden = true; await need(acts.air.home()); } }
+  for (let n = k.at; n < lines.length; n++) { if (!s.am && n === lines.length - 1) await need(freeTime(s)); const fly = acts.needsAir(lines[n]); if (fly && !acts.air.on) { $('bar').hidden = true; await need(acts.aloft()); } if (lines[n].key === 'air22') await need(acts.air.block());
+    await need(playLine(s, lines[n], n === lines.length - 1)); k.at = n + 1; store.save(); if (fly && acts.air.on && !acts.needsAir(lines[n + 1])) { $('caption').hidden = true; await need(acts.air.home()); } }
   if (s.am) await need(freeTime(s));
   if (s.paper) await need(paper(s));
   await need(finish(s));
@@ -104,7 +104,7 @@ async function freeTime(s) {
   const open = (text) => { $('caption').hidden = true; $('bar').hidden = false; $('bShow').hidden = true; $('line').textContent = nb(text); setCue(''); say(text); acts.rest(1, { f: .5 }); resize(); F.start(); };
   open(egg ? t.freeEgg : t.free);
   for (;;) {
-    const more = !egg && !tired, r = await need(Promise.race([ask((go) => { const top = [more && !ball ? btn(t.ball, () => go('ball'), 'btn plain') : null, more && orders < 2 && i >= 6 ? btn(t.order, () => go('order'), 'btn plain') : null, more && orders < 2 && i >= 6 ? btn(t.build, () => go('build'), 'btn plain') : null, more && orders < 1 && k.picks.fly ? btn(t.air, () => go('air'), 'btn plain') : null].filter(Boolean); $('free').replaceChildren(...(top.length ? [el('div', { class: 'row' }, top)] : []), btn(s.am ? t.freeAm : t.freePm, () => go('end'))); $('free').hidden = false; }), ...(tired ? [] : [clock])]));
+    const more = !egg && !tired, r = await need(Promise.race([ask((go) => { const top = [more && !ball ? btn(t.ball, () => go('ball'), 'btn plain') : null, more && orders < 2 && i >= 6 ? btn(t.order, () => go('order'), 'btn plain') : null, more && orders < 2 && i >= 6 && !acts.abroad ? btn(t.build, () => go('build'), 'btn plain') : null, more && orders < 1 && k.picks.fly && !acts.abroad ? btn(t.air, () => go('air'), 'btn plain') : null].filter(Boolean); $('free').replaceChildren(...(top.length ? [el('div', { class: 'row' }, top)] : []), btn(s.am ? t.freeAm : t.freePm, () => go('end'))); $('free').hidden = false; }), ...(tired ? [] : [clock])]));
     if (r === 'end') break; if (r === 'ball') { ball = true; $('line').textContent = nb(t.ballTip); say(t.ballTip); F.ball(); continue; }
     $('free').hidden = true; while (F.busy) await need(W.wait(.1));
     if (r === 'tired') { tired = true; await need(F.tired()); $('line').textContent = nb(t.sleepy); say(t.sleepy); continue; }
