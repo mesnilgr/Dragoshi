@@ -102,10 +102,16 @@ const HEAD = `
   vec3 h=transformed-uHP; float a=uNod*aH,b=uTurn*aH,c=uTilt*aH;
   h=vec3(h.x*cos(c)-h.y*sin(c),h.x*sin(c)+h.y*cos(c),h.z);
   h=vec3(h.x,h.y*cos(a)-h.z*sin(a),h.y*sin(a)+h.z*cos(a)); h=vec3(h.x*cos(b)+h.z*sin(b),h.y,-h.x*sin(b)+h.z*cos(b)); transformed=uHP+h; }`;
+/** The light follows the head and the jaw: same turns for the normals as for the points. */
+const TURN = `
+#include <beginnormal_vertex>
+{ float cj=cos(uJaw*aJ),sj=sin(uJaw*aJ); vec3 h=objectNormal; h=vec3(h.x,h.y*cj-h.z*sj,h.y*sj+h.z*cj); float a=uNod*aH,b=uTurn*aH,c=uTilt*aH;
+  h=vec3(h.x*cos(c)-h.y*sin(c),h.x*sin(c)+h.y*cos(c),h.z);
+  h=vec3(h.x,h.y*cos(a)-h.z*sin(a),h.y*sin(a)+h.z*cos(a)); objectNormal=vec3(h.x*cos(b)+h.z*sin(b),h.y,-h.x*sin(b)+h.z*cos(b)); }`;
 function rig(m, u, frag) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aT,aH,aJ;uniform float uTime,uSway,uNod,uTurn,uTilt,uJaw,uTail;uniform vec3 uHP,uJP;').replace('#include <begin_vertex>', HEAD);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aT,aH,aJ;uniform float uTime,uSway,uNod,uTurn,uTilt,uJaw,uTail;uniform vec3 uHP,uJP;').replace('#include <beginnormal_vertex>', TURN).replace('#include <begin_vertex>', HEAD);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim,uLidC;uniform float uRimK,uLid;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + frag);
   };
   m.customProgramCacheKey = () => frag;
@@ -213,6 +219,7 @@ function poseWing(g, flap, fold) {
  * look: { main, belly, crest, wing: colours; baby: 1 just hatched .. 0 grown; wings: size 0..1; lv: ornaments }
  * pose (d.p) is read at every update: lid 0..1, jaw, nod, turn, tilt, tail, fold 0..1, flap (amount), rate, walk (amount), step (speed), legs (tucked 0..1), breath
  */
+const _m = V();
 export class Dragon {
   constructor() {
     this.g = new THREE.Group(); this.in = new THREE.Group(); this.g.add(this.in); this.t = 0; this.ph = 0; this.sp = 0; this.blink = 2; this.parts = [];
@@ -246,7 +253,8 @@ export class Dragon {
     h.set(h.x * Math.cos(b) + h.z * Math.sin(b), h.y, -h.x * Math.sin(b) + h.z * Math.cos(b)).add(u.uHP.value);
     return this.in.localToWorld(h);
   }
-  mouth(out) { return this.at(this.mouth0, out); }
+  /** Between the two jaws, however open they are. */
+  mouth(out) { const q = this.mouth0, j = this.u.uJaw.value * .55, P = this.u.uJP.value, r = (q.z - P.z) * (1 - .2 * Math.min(1, j)); return this.at(_m.set(q.x, P.y + (q.y - P.y) - Math.sin(j) * r, P.z + Math.cos(j) * r), out); }
   face(out) { return this.at(this.head0, out); }
   update(dt) {
     const p = this.p, u = this.u, q = (x, v, r = 12) => { u[x].value += (v - u[x].value) * (1 - Math.exp(-r * dt)); };

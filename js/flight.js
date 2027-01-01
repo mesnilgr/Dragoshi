@@ -69,7 +69,7 @@ export function addFlight(A, x) {
   const eye = () => {
     const p = g.position, T = ahead(air.a), s = right(air.a), b = W.back;
     if (mode === 'front') return { pos: p.clone().addScaledVector(T, D * .86).addScaledVector(s, -D * .5).add(V(0, D * .12, 0)), at: p.clone().add(V(0, .75, 0)) };
-    const big = mv && (mv.loop || mv.flat), wide = (big ? 18 : mv && mv.v === 'climb' ? 13 : 11.5) * b, off = p.clone().sub(base(air.a)), c = base(air.a - wide / (LOOP * TAU)).addScaledVector(off, big ? .35 : .5); side = mode === 'behind' && !big ? 4.6 * b : 0; c.addScaledVector(s, side); c.y = Math.max(1.8, big ? c.y + 2 : p.y + 3.2 - cl(off.y * .2, -1, 3.5));
+    const big = mv && (mv.loop || mv.flat), wide = (big ? 18 : mv && mv.v === 'climb' ? 13 : 11.5) * b, off = p.clone().sub(base(air.a)), c = base(air.a - wide / (LOOP * TAU)).addScaledVector(off, big ? .35 : .5); const side = mode === 'behind' && !big ? 4.6 * b : 0; c.addScaledVector(s, side); c.y = Math.max(1.8, big ? c.y + 2 : p.y + 3.2 - cl(off.y * .2, -1, 3.5));
     return { pos: c, at: p.clone().addScaledVector(T, big ? 0 : 2.5).addScaledVector(off, big ? -.25 : 0).add(V(0, .3, 0)) };
   };
   const look = (m, o = {}) => { mode = m; f = o.f ?? .5; D = (o.D || 8.5) * (o.exact ? 1 : W.back); W.track(eye, m === 'front' ? 5 : 6.5, .5 - f); };
