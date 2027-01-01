@@ -3,6 +3,11 @@ import { Voice } from './voice.js';
 export const TUNES = {
   printemps1: ['Vivaldi', 'Le Printemps', 'Spring'], printemps3: ['Vivaldi', 'Le Printemps, danse des bergers', 'Spring, country dance'], poussins: ['Moussorgski', 'Ballet des poussins dans leurs coques', 'Ballet of the unhatched chicks'], automne1: ['Vivaldi', 'L’Automne', 'Autumn'], brandebourg: ['Bach', 'Concerto brandebourgeois n° 3', 'Brandenburg Concerto No. 3'], nuit: ['Mozart', 'Une petite musique de nuit', 'A Little Night Music'],
   aria: ['Bach', 'Aria des Variations Goldberg', 'Aria from the Goldberg Variations'], hiver2: ['Vivaldi', 'L’Hiver, au coin du feu', 'Winter, by the fire'], hiver1: ['Vivaldi', 'L’Hiver', 'Winter'], orage: ['Vivaldi', 'L’Été, l’orage', 'Summer, the storm'], baba: ['Moussorgski', 'La Cabane sur des pattes de poule', 'The Hut on Hen’s Legs'], kiev: ['Moussorgski', 'La Grande Porte de Kiev', 'The Great Gate of Kiev'],
+  matin: ['Grieg', 'Au matin', 'Morning Mood'], montagne: ['Grieg', 'Dans l’antre du roi de la montagne', 'In the Hall of the Mountain King'],
+  aquarium: ['Saint-Saëns', 'Aquarium', 'Aquarium'], cygne: ['Saint-Saëns', 'Le Cygne', 'The Swan'], carnaval: ['Saint-Saëns', 'Le Carnaval des animaux, final', 'The Carnival of the Animals, finale'],
+  fleurs: ['Tchaïkovski', 'Valse des fleurs', 'Waltz of the Flowers'], jupiter: ['Holst', 'Les Planètes, Jupiter', 'The Planets, Jupiter'],
+  arabesque: ['Debussy', 'Première Arabesque', 'First Arabesque'], nocturne: ['Chopin', 'Nocturne en mi bémol', 'Nocturne in E flat'], gymnopedie: ['Satie', 'Première Gymnopédie', 'First Gymnopédie'],
+  italienne: ['Mendelssohn', 'Symphonie italienne', 'Italian Symphony'], hebrides: ['Mendelssohn', 'Les Hébrides, la grotte de Fingal', 'The Hebrides, Fingal’s Cave'],
 };
 export class Sound {
   constructor() { this.on = true; this.voiceOn = true; this.ctx = null; this.lang = 'fr'; this.musicOn = true; this.list = []; this.quiet = false; this.cur = null; this.rec = new Voice((x) => this.device(x));
