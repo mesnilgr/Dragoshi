@@ -14,6 +14,8 @@ Prototype : la première semaine, de l'œuf au premier vol.
 - La lettre à écrire reste au centre de la tablette, pour que la main puisse se poser.
 - C'est la phrase entière qui décide de l'action : un même mot ne fait jamais toujours la même chose.
 - Une mission sur vrai papier chaque soir.
+- Il grandit quand il mange, il ne dépérit jamais. Un tour raté n'existe qu'une fois, pour rire, avant d'être appris.
+- Chaque séance a un moment libre, sans rien à écrire : caresses et ballon. Deux ordres écrits au plus, pour ménager la main.
 - Écritures et photos restent sur l'appareil.
 
 Ce programme n'a pas été validé par un ergothérapeute. Si un enfant a mal, se fatigue vite ou reste bloqué, parlez-en à un ergothérapeute.
@@ -24,6 +26,7 @@ Site statique, modules JavaScript, sans étape de build. Rien n'est chargé depu
 | Fichier | Rôle |
 |---|---|
 | `js/week.js` | le déroulé : phrases, choix, missions papier, et ce que les repas changent |
+| `js/train.js` | les repas qui le font grandir (une pomme par repas), les tours et les chiffres qui disent combien de fois |
 | `js/words.js` | les mots des bulles : image, genre, difficulté, phrase à écouter |
 | `js/actions.js` | ce que chaque phrase provoque |
 | `js/world.js` | île, ciel, mer, œuf, particules, caméra, horloge du jeu |

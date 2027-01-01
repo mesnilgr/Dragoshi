@@ -15,10 +15,16 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   const run = (s) => p.evaluate((x) => window.Dragoshi.run(x), s), vis = (sel) => p.evaluate((q) => { const e = document.querySelector(q); return !!e && !e.closest('[hidden]'); }, sel);
   await run(.6); await shot('home'); let pick = 0; const t0 = Date.now();
   for (let i = FROM; i < TO; i++) {
-    await p.click('#cta'); await run(.3); await shot(`j${i}-titre`); await p.click('#box .btn'); let guard = 0, act = 0, writing = false;
+    await p.click('#cta'); await run(.3); await shot(`j${i}-titre`); await p.click('#box .btn'); let guard = 0, fr = 0, act = 0, writing = false;
     while (await p.evaluate((x) => window.Dragoshi.store.k.step === x, i)) {
       if (++guard > 260) { errors.push(`stuck at moment ${i}: ${await p.evaluate(() => document.body.innerText.slice(0, 200))}`); break; }
       if (await vis('#sheet')) { await run(.5); await shot(`j${i}-papier`); await p.click('#box .btn'); continue; }
+      if (await vis('#free')) { // the free time: stroke, play ball, give an order, say goodbye
+        const step = fr++ % 4, btns = await p.$$('#free .row .btn'); if (step === 0) { await p.evaluate(() => { const D = window.Dragoshi, cv = document.getElementById('ink'), o = D.W.egg.g.visible ? D.W.egg.g.position.clone().setY(2) : D.W.d.face(), q = o.project(D.W.c), x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight, ev = (n, i) => cv.dispatchEvent(new PointerEvent(n, { pointerId: 8, pointerType: 'touch', bubbles: true, clientX: x + Math.sin(i) * 22, clientY: y + i })); ev('pointerdown', 0); for (let i = 0; i < 30; i++) ev('pointermove', i); }); await run(.3); await shot(`j${i}-caresse`); await p.evaluate(() => document.getElementById('ink').dispatchEvent(new PointerEvent('pointerup', { pointerId: 8 }))); await run(1.2); continue; }
+        if (step === 1 && btns.length) { await btns[0].click(); await run(1.6); await shot(`j${i}-ballon`); await p.evaluate(() => { const c = document.getElementById('ink'); c.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, pointerType: 'touch', bubbles: true, clientX: innerWidth * .2, clientY: innerHeight * .66 })); c.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9 })); }); await run(1.5); await shot(`j${i}-court`); await run(3.5); await shot(`j${i}-rapporte`); continue; }
+        if (step === 2 && btns.length) { await btns[btns.length - 1].click(); await run(1); continue; }
+        await p.click('#free > .btn'); await run(.3); continue;
+      }
       if (await vis('#cards')) { await run(1); await shot(`j${i}-choix`); await p.click(`#cards .opt:nth-child(${(pick++ % 3) + 1})`); continue; }
       const st = await p.evaluate(() => { const D = window.Dragoshi; return { on: D.pad.active && !!D.pad.slot, pick: D.pad.picking }; });
       if (st.on) {

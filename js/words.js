@@ -237,8 +237,8 @@ const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c
 export { hash };
 
 /** The word of a moment: never seen before if possible, short at first, and rich in letters the child has written the least. */
-export function wordFor(kid, step, day, lang = 'fr', drawable = () => true) {
-  const max = [0, 4, 4, 5, 5, 6, 7, 7][day] || 8, seen = new Set((kid.finds || []).map((f) => f.w)), all = WORDS.filter((w) => w[lang] && [...w[lang]].every(hasGlyph) && drawable(w.pic)), fit = all.filter((w) => w[lang].length <= max && (lang !== 'fr' || w.d <= (day < 4 ? 2 : day < 6 ? 3 : 4)));
+export function wordFor(kid, step, day, lang = 'fr', drawable = () => true, noFood = false) { // food has its own meals, when it makes the dragon grow
+  const max = [0, 4, 4, 5, 5, 6, 7, 7][day] || 8, seen = new Set((kid.finds || []).map((f) => f.w)), all = WORDS.filter((w) => w[lang] && [...w[lang]].every(hasGlyph) && drawable(w.pic) && !(noFood && w.kind === 'm')), fit = all.filter((w) => w[lang].length <= max && (lang !== 'fr' || w.d <= (day < 4 ? 2 : day < 6 ? 3 : 4)));
   let list = fit.filter((w) => !seen.has(w[lang])); if (!list.length) list = all.filter((w) => !seen.has(w[lang])); if (!list.length) list = fit;
   const score = (w) => [...new Set(w[lang])].reduce((s, c) => s + 1 / (1 + ((kid.g || {})[c] || { n: 0 }).n), 0) / w[lang].length * .5 + hash(kid.id + step + w.fr + seen.size);
   return list.reduce((a, b) => (score(b) > score(a) ? b : a));

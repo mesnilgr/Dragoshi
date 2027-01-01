@@ -5,12 +5,13 @@ import { WEEK, sentence, linesOf } from './week.js';
 import { Pad } from './pad.js';
 import { pen } from './pen.js';
 import { Store } from './store.js';
-import { Sound, TUNES } from './audio.js';
+import { Sound } from './audio.js';
 import { InkBook, arrange, drawPage, dayKey } from './ink.js';
 import { shrink, savePhoto, listPhotos, deletePhoto, deletePlayerPhotos } from './photos.js';
 import { cue } from './cues.js';
 import { T } from './i18n.js';
 import { makeThumbs } from './thumbs.js';
+import { TRICKS, orderLine, fedBefore, tall } from './train.js';
 
 const $ = (id) => document.getElementById(id), store = new Store(), snd = new Sound(), book = new InkBook();
 let t = T.fr, lang = 'fr', W, pad, acts, thumb, run = 0, playing = false, heard = '', wrote = [], playSecs = 0;
@@ -21,7 +22,7 @@ const step = () => WEEK[store.k.step], stepName = (s) => `${t.day} ${s.day}, ${s
 // ---------------------------------------------------------------- start
 function boot() {
   lang = store.s.lang; try { W = new World($('gl'), snd); } catch (e) { console.error(e); toast(T[lang].fail, 1e9); return; }
-  store.free = new URLSearchParams(location.search).has('essai') || !!store.s.free; acts = makeActions(W, snd); thumb = makeThumbs(W); pad = new Pad($('ink'), snd); settings(); wire(); resize(); addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) { snd.hush(); book.flush(); store.save(); } last = performance.now(); });
+  store.free = new URLSearchParams(location.search).has('essai') || !!store.s.free; acts = makeActions(W, snd); acts.onCount = (i) => { $('caption').replaceChildren(el('b', { class: 'count', text: i })); $('caption').hidden = false; snd.say(String(i)); }; acts.onGrow = (n) => { tell(t.grew(n)); }; thumb = makeThumbs(W); pad = new Pad($('ink'), snd); settings(); wire(); resize(); addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) { snd.hush(); book.flush(); store.save(); } last = performance.now(); });
   goHome(); window.__ok = true; requestAnimationFrame(loop);
 }
 function settings() { lang = store.s.lang; t = T[lang]; document.documentElement.lang = lang; snd.lang = lang; snd.on = store.s.sound; snd.voiceOn = store.s.voice; snd.musicOn = store.s.music; snd.music(); pen.only = store.s.penOnly; pad.lefty = store.k.hand === 'L'; for (const [id, x] of [['bHome', t.home], ['bHear', t.hear], ['bShow', t.show], ['pBack', t.back]]) { $(id).setAttribute('aria-label', x); $(id).title = x; } }
@@ -36,19 +37,30 @@ function wire() {
   pen.onRefuse = () => toast(t.takePen);
   pad.on.ink = (x) => book.letter({ player: store.k.id, kind: store.k.level, ...x }); pad.on.arm = (s) => { showLine(); cueFor(s); }; pad.on.hint = (k) => setCue(t.hint[k], true);
   pad.on.touch = () => { snd.unlock(); }; pad.on.letter = (i, s) => { store.wrote(s.ch, s.help, s.clean, s.precision); store.save(); acts.nod(); };
-  $('gl').style.pointerEvents = 'none'; $('home').addEventListener('pointerdown', (e) => { if (e.target === $('home')) stroke(e); }); $('ink').addEventListener('pointerdown', (e) => { if (!$('home').hidden) stroke(e); });
+  freeTouch(); $('gl').style.pointerEvents = 'none'; $('home').addEventListener('pointerdown', (e) => { if (e.target === $('home')) stroke(e); }); $('ink').addEventListener('pointerdown', (e) => { if (!$('home').hidden) stroke(e); });
   $('ink').addEventListener('pointermove', (e) => { if (pad.active && W.look.on) { W.look.x = (e.clientX / innerWidth - .5) * .9; W.look.y = .28; } });
 }
 let strokes = 0;
+/** One line of text under the action, said aloud. */
+const tell = (text) => { $('caption').replaceChildren(nb(text)); $('caption').hidden = false; snd.say(text); };
+/** In the free time the same sheet of glass is for stroking the dragon and throwing the ball. */
+function freeTouch() {
+  let p = null; const c = $('ink'), on = () => acts.free.on && !pad.active;
+  c.addEventListener('pointerdown', (e) => { if (!on() || p) return; snd.unlock(); const egg = W.egg.g.visible; if (egg ? W.hit(e.clientX, e.clientY) : W.part(e.clientX, e.clientY)[0]) { p = { id: e.pointerId, x: e.clientX, y: e.clientY }; const [part, x] = egg ? ['egg', 0] : W.part(p.x, p.y); acts.free.pet(part, 6, 0, x); } else if (!egg) { const q = W.spot(e.clientX, e.clientY); acts.free.b ? acts.free.throwTo(q.x, q.z) : acts.free.look((e.clientX / innerWidth - .5) * 1.4); } });
+  c.addEventListener('pointermove', (e) => { if (!p || e.pointerId !== p.id || !on()) return; const [part, x] = W.egg.g.visible ? ['egg', 0] : W.part(e.clientX, e.clientY); if (part) acts.free.pet(part, e.clientX - p.x, e.clientY - p.y, x); p.x = e.clientX; p.y = e.clientY; });
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) c.addEventListener(n, (e) => { if (!p || e.pointerId !== p.id) return; p = null; if (on()) acts.free.petEnd(); });
+}
+/** An older save: what it has eaten and learnt so far. */
+function ready(k) { if (!k.picks.fed) k.picks.fed = Array(fedBefore(k.step)).fill(''); k.tricks ||= {}; if (k.picks.trick && !Object.keys(k.tricks).length) k.tricks[k.picks.trick] = 1; }
 function stroke(e) { snd.unlock(); if (playing || strokes || !W.hit(e.clientX, e.clientY)) return; strokes = 1; snd.purr(); acts.happy().then(() => { strokes = 0; }); }
 
 // ---------------------------------------------------------------- home
 function leave() { book.flush(); store.save(); snd.hush(); goHome(); }
 function goHome() {
-  run++; playing = false; strokes = 0; snd.quiet = false; pad.end(); for (const id of ['bar', 'cards', 'caption', 'sheet', 'panel']) $(id).hidden = true; const k = store.k, s = step(), ready = s && store.ready(s);
-  const prev = WEEK[Math.max(0, k.step - 1)], shown = ready || !k.step ? s : prev; acts.setup(shown || WEEK[13], k.at, k.picks); snd.play(tunes(shown || WEEK[13])); if (!ready && k.step) { if (!prev.am) acts.sleepNow(); } acts.rest(0, { f: .55 });
-  const foot = el('div', { class: 'foot' }, el('div', { class: 'dots', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5, 6, 7].map((d) => el('i', { class: k.step >= d * 2 ? 'on' : k.step === d * 2 - 1 ? 'half' : '' }))),
-    !s ? el('div', { class: 'wait' }, el('p', { class: 'big', text: t.over }), el('p', { text: t.overText })) : ready ? el('button', { class: 'btn cta', id: 'cta', on: () => start() }, el('span', { class: 'big', text: s.title[lang] }), el('small', { text: stepName(s) })) : el('div', { class: 'wait' }, el('p', { class: 'big', text: W.away ? t.waitTrip : s.am ? t.waitAm : t.waitPm }), W.away ? null : el('p', { text: t.waitSub })),
+  run++; playing = false; strokes = 0; snd.quiet = false; pad.end(); for (const id of ['bar', 'cards', 'caption', 'sheet', 'panel', 'free']) $(id).hidden = true; const k = store.k, s = step(), open = s && store.ready(s); ready(k);
+  const prev = WEEK[Math.max(0, k.step - 1)], shown = open || !k.step ? s : prev; acts.setup(shown || WEEK[13], k.at, k.picks); snd.play(tunes(shown || WEEK[13])); if (!open && k.step) { if (!prev.am) acts.sleepNow(); } acts.rest(0, { f: .55 });
+  const known = Object.keys(k.tricks).length, foot = el('div', { class: 'foot' }, k.picks.hatch && !W.away ? el('p', { class: 'chip', text: t.tall(tall(k.picks, 3)) + (known ? ', ' + t.knows(known) : '') }) : null, el('div', { class: 'dots', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5, 6, 7].map((d) => el('i', { class: k.step >= d * 2 ? 'on' : k.step === d * 2 - 1 ? 'half' : '' }))),
+    !s ? el('div', { class: 'wait' }, el('p', { class: 'big', text: t.over }), el('p', { text: t.overText })) : open ? el('button', { class: 'btn cta', id: 'cta', on: () => start() }, el('span', { class: 'big', text: s.title[lang] }), el('small', { text: stepName(s) })) : el('div', { class: 'wait' }, el('p', { class: 'big', text: W.away ? t.waitTrip : s.am ? t.waitAm : t.waitPm }), W.away ? null : el('p', { text: t.waitSub })),
     el('div', { class: 'row' }, btn(t.book, openBook, 'btn plain'), btn(t.parents, openParents, 'btn plain')));
   $('home').replaceChildren(el('div', { class: 'head' }, el('h1', { text: 'Dragoshi' }), el('p', { class: 'tag', text: t.tag })), foot); $('home').hidden = false;
 }
@@ -61,6 +73,8 @@ const seen = new Map();
 function drawable(pic) { if (seen.has(pic)) return seen.get(pic); let ok = true; try { const cv = el('canvas', { width: 24, height: 24 }), x = cv.getContext('2d', { willReadFrequently: true }); x.font = '18px sans-serif'; x.fillText(pic, 0, 19); const d = x.getImageData(0, 0, 24, 24).data; ok = false; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 60 && Math.max(d[i], d[i + 1], d[i + 2]) > 50) { ok = true; break; } } catch (e) { /* cannot tell: keep it */ } seen.set(pic, ok); return ok; }
 
 // ---------------------------------------------------------------- one moment
+/** The space before ! ? : ; never starts a line. */
+const nb = (x) => x.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const say = (text) => { heard = text; snd.say(text); };
 function setCue(text, speak) { $('cue').textContent = text || ''; if (speak) snd.say(text); }
 const show = (...kids) => { $('box').replaceChildren(...kids.flat().filter(Boolean)); $('sheet').hidden = false; $('box').scrollTop = 0; }, hide = () => { $('sheet').hidden = true; };
@@ -73,24 +87,40 @@ async function start() {
   const tip = t.tips[i % t.tips.length]; snd.say(s.title[lang] + '. ' + tip); await ask((go) => show(el('p', { class: 'tip', text: stepName(s) }), el('h2', { text: s.title[lang] }), el('p', { text: tip }), btn(t.go, go))); hide(); snd.hush();
   if (s.arrive && !k.picks.answer) await need(acts.A.arrive());
   const lines = linesOf(i, k, lang, drawable);
-  for (let n = k.at; n < lines.length; n++) { await need(playLine(s, lines[n], n === lines.length - 1)); k.at = n + 1; store.save(); }
+  for (let n = k.at; n < lines.length; n++) { if (!s.am && n === lines.length - 1) await need(freeTime(s)); await need(playLine(s, lines[n], n === lines.length - 1)); k.at = n + 1; store.save(); }
+  if (s.am) await need(freeTime(s));
   if (s.paper) await need(paper(s));
   await need(finish(s));
 }
+/** The free time: stroke it, throw the ball, give one more order if the child feels like it. It ends by itself when the dragon gets sleepy. */
+async function freeTime(s) {
+  const k = store.k, i = k.step, egg = W.egg.g.visible, F = acts.free, clock = W.wait(100).then(() => 'tired'); let orders = 0, tired = false, ball = false;
+  const open = (text) => { $('caption').hidden = true; $('bar').hidden = false; $('bShow').hidden = true; $('line').textContent = nb(text); setCue(''); say(text); acts.rest(1, { f: .5 }); resize(); F.start(); };
+  open(egg ? t.freeEgg : t.free);
+  for (;;) {
+    const more = !egg && !tired, r = await need(Promise.race([ask((go) => { const top = [more && !ball ? btn(t.ball, () => go('ball'), 'btn plain') : null, more && orders < 2 && i >= 6 ? btn(t.order, () => go('order'), 'btn plain') : null].filter(Boolean); $('free').replaceChildren(...(top.length ? [el('div', { class: 'row' }, top)] : []), btn(s.am ? t.freeAm : t.freePm, () => go('end'))); $('free').hidden = false; }), ...(tired ? [] : [clock])]));
+    if (r === 'end') break; if (r === 'ball') { ball = true; $('line').textContent = nb(t.ballTip); say(t.ballTip); F.ball(); continue; }
+    $('free').hidden = true; while (F.busy) await need(W.wait(.1));
+    if (r === 'tired') { tired = true; await need(F.tired()); $('line').textContent = nb(t.sleepy); say(t.sleepy); continue; }
+    F.stop(); ball = false; orders++; await need(playLine(s, orderLine(k, i, { free: orders }), false, true)); open(orders < 2 ? t.free : t.rest);
+  }
+  $('free').hidden = true; while (F.busy) await need(W.wait(.1)); F.stop(); $('bar').hidden = true; await need(acts.calm(.3));
+}
 let cur = null;
-async function playLine(s, L, isLast) {
+async function playLine(s, L, isLast, extra) {
   const k = store.k; $('bar').hidden = false; $('bShow').hidden = true; $('caption').hidden = true; pad.slots = []; cur = null;
-  const q = typeof L.ask[lang] === 'string' ? L.ask[lang] : L.ask[lang][k.picks.trip || 'moon']; $('line').textContent = q; setCue(''); say(q); acts.rest(1, { f: .42 }); resize(); if (L.bubble) acts.bubble(L.bubble.pic);
+  const q = typeof L.ask[lang] === 'string' ? L.ask[lang] : L.ask[lang][k.picks.trip || 'moon']; $('line').textContent = nb(q); setCue(''); say(q); acts.rest(1, { f: .42 }); resize(); if (L.bubble) acts.bubble(L.bubble.pic);
   let o = L.opts[0];
-  if (L.opts.length > 1) { o = await need(ask((go) => { $('cards').replaceChildren(...L.opts.map((x) => el('button', { class: 'opt', on: () => go(x) }, (() => { const src = thumb(L.do, x.v, k.picks, s.day); return src ? el('img', { src, alt: '' }) : el('i', { text: x.pic }); })(), el('b', { text: x[lang] })))); $('cards').hidden = false; })); $('cards').hidden = true; } else await need(W.wait(2.6));
+  if (L.opts.length > 1) { o = await need(ask((go) => { $('cards').replaceChildren(...L.opts.map((x) => el('button', { class: 'opt', on: () => go(x) }, (() => { const src = thumb(L.do, x.v, k.picks, s.day); return src ? el('img', { src, alt: '' }) : el('i', { text: x.pic }); })(), x.n === undefined ? null : el('span', { class: 'num' }, String(x.n), el('i', { text: '•'.repeat(x.n) })), el('b', { text: x.s ? sentence(L, x, lang).text.replace(/\.$/, '') : x[lang] }), x.fresh && extra ? el('em', { text: t.fresh }) : null))); $('cards').hidden = false; })); $('cards').hidden = true; } else await need(W.wait(2.6));
   const S = sentence(L, o, lang), full = k.level === 'full', text = full ? S.text : S.word; cur = { S, full }; heard = S.text; snd.say((full ? t.writeAll : t.writeWord) + ' : ' + (full ? S.text : S.word)); $('bShow').hidden = false;
   // big letters first, a little smaller every day
   snd.quiet = true; pad.maxPx = Math.max(58, (full ? 92 : 122) - (s.day - 1) * (full ? 4 : 5)); pad.begin(text, (ch) => store.help(ch)); showLine(); resize(); pad.frame(true); framePeek(.8); W.look.on = 1; W.look.x = -.2; W.look.y = .28;
   await need(new Promise((res) => { pad.on.done = res; })); store.k.texts.push({ d: dayKey(), day: s.day, am: s.am, text: S.text, w: text }); wrote.push(S.text); store.save();
   if (isLast && pad.slots.length > 1) { $('line').textContent = t.best; setCue(''); $('bShow').hidden = true; snd.say(t.best); await need(W.wait(.3)); pad.askPick(); await need(new Promise((res) => { pad.on.pick = res; })); }
   await need(W.wait(.7)); pad.end(); W.look.on = 0; Object.assign(W.d.p, { turn: 0, nod: 0 }); $('bar').hidden = true; cur = null; const c = $('caption'); c.replaceChildren(S.text.slice(0, S.from), el('b', { text: S.word }), S.text.slice(S.to)); c.hidden = false; snd.quiet = false; snd.say(S.text);
-  if (L.bubble) (k.finds ||= []).push({ w: S.word, pic: L.bubble.pic }); else k.picks[L.do] = o.v || true;
-  await need(acts.A[L.do](o.v, L)); if (L.bubble && lang === 'fr' && L.bubble.tale) { c.replaceChildren(L.bubble.tale); snd.say(L.bubble.tale); await need(W.wait(2.6)); }
+  if (L.bubble) (k.finds ||= []).push({ w: S.word, pic: L.bubble.pic });
+  else k.picks[L.do] = o.v || true; if (/^(eat|feed)/.test(L.do)) k.picks.fed.push(o.v); if (L.do === 'trick') k.tricks[o.v] = (k.tricks[o.v] || 0) + 1; if (!extra) k.at++; // written is written, even if the child leaves now
+  store.save(); await need(acts.A[L.do](o.v, L, { ...o, lvl: Math.min(3, k.tricks[o.v] || 1) })); if (L.do === 'trick') { tell(o.fresh ? t.learnt : k.tricks[o.v] === 3 ? t.mastered : t.better); await need(W.wait(1.9)); } if (L.bubble && lang === 'fr' && L.bubble.tale) { c.replaceChildren(L.bubble.tale); snd.say(L.bubble.tale); await need(W.wait(2.6)); }
   store.save(); await need(W.wait(.4)); c.hidden = true;
 }
 /** The dragon looks over the top of the paper while the child writes. */
@@ -122,7 +152,8 @@ async function openBook() {
   for (const d of days) { const { mm, pages } = arrange(await book.day(k.id, d)); pages.forEach((p, i) => { const cv = el('canvas'); drawPage(cv, p, mm, { px: 360 }); grid.append(el('button', { class: 'pg', on: () => bigPage(d, p, mm) }, cv, dateOf(d) + (pages.length > 1 ? ` (${i + 1})` : ''))); }); }
   for (const p of photos) grid.append(el('button', { class: 'pg', on: () => bigPhoto(p) }, el('img', { src: p.src, alt: p.label }), dateOf(p.d)));
   const tale = []; for (const x of k.texts) { const key = x.day + (x.am ? 'a' : 'p'); if (!tale.length || tale[tale.length - 1].key !== key) tale.push({ key, x, l: [] }); tale[tale.length - 1].l.push(x.text); }
-  panel(t.book, tale.length ? el('div', { class: 'story' }, tale.map((m) => el('p', {}, el('b', { text: stepName(m.x) }), m.l.join(' ')))) : el('p', { text: t.bookEmpty }), k.finds && k.finds.length ? el('div', { class: 'set' }, el('h3', { text: t.finds + ' : ' + t.findsMore(k.finds.length) }), el('div', { class: 'finds' }, k.finds.map((f) => el('span', {}, el('i', { text: f.pic }), f.w)))) : null, grid);
+  const tricks = Object.keys(k.tricks), size = k.picks.hatch ? el('div', { class: 'set' }, el('h3', { text: t.tall(tall(k.picks, 3)) }), tricks.length ? el('div', { class: 'finds' }, TRICKS.filter((x) => k.tricks[x.v]).map((x) => el('span', {}, el('img', { src: thumb('trick', x.v, k.picks, 7), alt: '' }), x[lang], el('small', { text: '★'.repeat(Math.min(3, k.tricks[x.v])) + '☆'.repeat(3 - Math.min(3, k.tricks[x.v])), 'aria-label': k.tricks[x.v] + '' })))) : null) : null;
+  panel(t.book, size, tale.length ? el('div', { class: 'story' }, tale.map((m) => el('p', {}, el('b', { text: stepName(m.x) }), m.l.join(' ')))) : el('p', { text: t.bookEmpty }), k.finds && k.finds.length ? el('div', { class: 'set' }, el('h3', { text: t.finds + ' : ' + t.findsMore(k.finds.length) }), el('div', { class: 'finds' }, k.finds.map((f) => el('span', {}, el('i', { text: f.pic }), f.w)))) : null, grid);
 }
 async function share(blob, name) { const f = new File([blob], name, { type: blob.type }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } const a = el('a', { href: URL.createObjectURL(f), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { if (e.name !== 'AbortError') toast(t.shareFail); } }
 function bigPage(d, p, mm) { const cv = el('canvas', { style: 'max-width:100%;max-height:60vh;box-shadow:0 2px 10px rgba(31,43,86,.25)' }); drawPage(cv, p, mm, { title: 'Dragoshi, ' + dateOf(d) }); show(cv, btn(t.share, () => cv.toBlob((b) => share(b, `dragoshi-${d}.png`))), btn(t.close, hide, 'btn plain')); }
@@ -136,7 +167,7 @@ function openParents() {
   panel(t.parents, el('p', { class: 'note', text: P.note }), set(P.level, seg([['word', P.word], ['full', P.full]], k.level, (v) => { k.level = v; })), set(P.hand, seg([['R', P.right], ['L', P.left]], k.hand, (v) => { k.hand = v; })), set(P.pen, yn(s.penOnly, (v) => { s.penOnly = v; }), P.penHint), set(P.voice, yn(s.voice, (v) => { s.voice = v; })), set(P.sound, yn(s.sound, (v) => { s.sound = v; })), set(P.music, yn(s.music, (v) => { s.music = v; }), P.credits), el('a', { class: 'note', href: 'https://github.com/mesnilgr/Dragoshi/blob/main/music/CREDITS.md', target: '_blank', rel: 'noopener', text: P.creditsLink }), set(P.lang, seg([['fr', 'Français'], ['en', 'English']], s.lang, (v) => { s.lang = v; s.langSet = true; })), set(P.letters, el('p', { text: known.length ? known.join('  ') : P.none })),
     set(P.free, yn(store.free, (v) => { store.free = s.free = v; }), P.freeHint), set(P.jump, seg(WEEK.map((x, i) => [i, `${x.day} ${x.am ? '☀️' : '🌙'}`]), k.step, jump, true), P.jumpHint), btn(P.reset, () => show(el('p', { text: P.resetAsk }), btn(P.no, hide), btn(P.yes, async () => { store.reset(); try { await book.erase(k.id); await deletePlayerPhotos(k.id); } catch (e) { /* ignore */ } hide(); goHome(); }, 'btn plain')), 'btn plain'), el('p', { class: 'note', text: P.priv }));
 }
-function jump(i) { const k = store.k, P = {}; WEEK.slice(0, i).forEach((s) => s.lines.forEach((L) => { P[L.do] = k.picks[L.do] || L.opts[Math.floor(Math.random() * L.opts.length)].v || true; })); Object.assign(k, { step: i, at: 0, picks: P, last: null }); }
+function jump(i) { const k = store.k, P = {}; WEEK.slice(0, i).forEach((s) => s.lines.forEach((L) => { P[L.do] = k.picks[L.do] || L.opts[Math.floor(Math.random() * L.opts.length)].v || true; })); P.fed = Array(fedBefore(i)).fill(''); k.tricks ||= {}; for (const m of [6, 8, 11]) if (m < i && Object.keys(k.tricks).length < [6, 8, 11].indexOf(m) + 1) { const x = TRICKS.find((y) => !k.tricks[y.v]); k.tricks[x.v] = 1; } Object.assign(k, { step: i, at: 0, picks: P, last: null }); }
 function toast(text, ms = 2600) { const n = $('toast'); n.textContent = text; n.hidden = false; clearTimeout(toast.id); toast.id = setTimeout(() => { n.hidden = true; }, ms); }
 
 boot();

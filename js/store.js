@@ -1,7 +1,7 @@
 // store.js — the save. It stays in this browser. Its name is Dragoshi's own: Crayon d'Or and the dragon race,
 // which live at the same address, keep theirs untouched.
 export const KEY = 'dragoshi.save.v1';
-const kid = () => ({ id: 'k' + Date.now().toString(36), hand: 'R', level: 'word', step: 0, at: 0, last: null, picks: {}, g: {}, texts: [], finds: [], secs: 0 });
+const kid = () => ({ id: 'k' + Date.now().toString(36), hand: 'R', level: 'word', step: 0, at: 0, last: null, picks: {}, g: {}, texts: [], finds: [], tricks: {}, secs: 0 });
 const fresh = () => ({ v: 1, lang: 'fr', langSet: false, sound: true, voice: true, music: true, penOnly: false, cur: 0, kids: [kid()] });
 /** The child's day changes at 4 in the morning. */
 export const dayOf = (now) => { const d = new Date(now); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000 - 4 * 3600000) / 86400000); };
