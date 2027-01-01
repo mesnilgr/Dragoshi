@@ -40,3 +40,5 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-in
 @media (max-height: 520px) { #home { padding-top: var(--safe-t); } #home h1 { font-size: 46px; } .dots { display: none; } #say { padding: 4px 14px; } .round { width: 44px; height: 44px; } .opt { padding: 6px; flex-direction: row; justify-content: center; gap: 8px; } .opt i { font-size: 36px; } .opt img { width: 64px; margin: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 @media (max-width: 620px) and (orientation: portrait) { #bar { flex-wrap: wrap; row-gap: 8px; } #say { order: 5; flex: 1 0 100%; } #bHome { margin-right: auto; } }
+
+.finds { display: flex; flex-wrap: wrap; gap: 8px; } .finds span { background: #fff; border-radius: 16px; padding: 6px 12px 8px; display: flex; flex-direction: column; align-items: center; font-size: 18px; line-height: 1.2; box-shadow: 0 2px 0 var(--line); } .finds i { font-style: normal; font-size: 38px; line-height: 1.25; }

@@ -1,16 +1,16 @@
 // store.js — the save. It stays in this browser. Its name is Dragoshi's own: Crayon d'Or and the dragon race,
 // which live at the same address, keep theirs untouched.
 export const KEY = 'dragoshi.save.v1';
-const kid = () => ({ id: 'k' + Date.now().toString(36), hand: 'R', level: 'word', step: 0, at: 0, last: null, picks: {}, g: {}, texts: [], secs: 0 });
-const fresh = () => ({ v: 1, lang: typeof navigator !== 'undefined' && (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'fr', sound: true, voice: true, penOnly: false, cur: 0, kids: [kid()] });
+const kid = () => ({ id: 'k' + Date.now().toString(36), hand: 'R', level: 'word', step: 0, at: 0, last: null, picks: {}, g: {}, texts: [], finds: [], secs: 0 });
+const fresh = () => ({ v: 1, lang: 'fr', langSet: false, sound: true, voice: true, music: true, penOnly: false, cur: 0, kids: [kid()] });
 /** The child's day changes at 4 in the morning. */
 export const dayOf = (now) => { const d = new Date(now); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000 - 4 * 3600000) / 86400000); };
 
 export class Store {
-  constructor(box = typeof localStorage !== 'undefined' ? localStorage : null) { this.box = box; this.s = fresh(); try { const d = JSON.parse(box.getItem(KEY)); if (d && d.v === 1 && d.kids && d.kids.length) { this.s = { ...fresh(), ...d }; this.s.kids = d.kids.map((k) => ({ ...kid(), ...k })); } } catch (e) { /* nothing saved, or storage blocked: play anyway */ } }
+  constructor(box = typeof localStorage !== 'undefined' ? localStorage : null) { this.box = box; this.s = fresh(); try { const d = JSON.parse(box.getItem(KEY)); if (d && d.v === 1 && d.kids && d.kids.length) { this.s = { ...fresh(), ...d }; if (!this.s.langSet) this.s.lang = 'fr'; /* French, until a parent chooses */ this.s.kids = d.kids.map((k) => ({ ...kid(), ...k })); } } catch (e) { /* nothing saved, or storage blocked: play anyway */ } }
   get k() { return this.s.kids[this.s.cur] || this.s.kids[0]; }
   save() { try { this.box.setItem(KEY, JSON.stringify(this.s)); } catch (e) { /* ignore */ } }
-  reset() { const o = this.k; this.s.kids[this.s.cur] = { ...kid(), id: o.id, hand: o.hand, level: o.level }; this.save(); }
+  reset() { const o = this.k; this.s.kids[this.s.cur] = { ...kid(), id: o.id, hand: o.hand, level: o.level, finds: o.finds }; this.save(); }
 
   /** Help for a letter: 'guide' (the road), 'fade' (a pale road), 'memo' (from memory). It fades one step after two good tries. */
   help(ch) { const g = this.k.g[ch]; return { mode: ['guide', 'fade', 'memo'][g ? g.h : 0], demo: !g }; }

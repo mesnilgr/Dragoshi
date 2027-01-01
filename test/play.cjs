@@ -2,7 +2,7 @@
 // node test/play.cjs [--lang=en] [--level=full] [--size=1180x820] [--shots=dir] [--from=0] [--to=14]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.split('=')[1] : d; };
-const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 const LANG = arg('lang', 'fr'), LEVEL = arg('level', 'word'), [w, h] = arg('size', '1180x820').split('x').map(Number), SHOTS = arg('shots', ''), FROM = +arg('from', 0), TO = +arg('to', 14);
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; fs.readFile(path.join(ROOT, p), (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' }); r.end(b || ''); }); });
 (async () => {
@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', (e) => errors.push(String(e.stack || e))); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   p.on('response', (r) => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
   await p.goto(`http://localhost:${srv.address().port}/?essai=1`); await p.waitForFunction('window.__ok', null, { timeout: 60000 });
-  await p.evaluate(([l, v, from]) => { const D = window.Dragoshi; D.store.s.lang = l; D.store.k.level = v; D.store.save(); window.__hold = true; if (from) { const P = {}; D.WEEK.slice(0, from).forEach((s) => s.lines.forEach((L) => { P[L.do] = L.opts[0].v || true; })); Object.assign(D.store.k, { step: from, picks: P }); D.store.save(); } }, [LANG, LEVEL, FROM]);
+  await p.evaluate(([l, v, from]) => { const D = window.Dragoshi; D.store.s.lang = l; D.store.s.langSet = true; D.store.k.level = v; D.store.save(); window.__hold = true; if (from) { const P = {}; D.WEEK.slice(0, from).forEach((s) => s.lines.forEach((L) => { P[L.do] = L.opts[0].v || true; })); Object.assign(D.store.k, { step: from, picks: P }); D.store.save(); } }, [LANG, LEVEL, FROM]);
   await p.reload(); await p.waitForFunction('window.__ok'); let n = 0; const shot = async (name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await p.evaluate(() => { const D = window.Dragoshi; D.W.render(); D.pad.draw(); return new Promise((r) => requestAnimationFrame(r)); }); await p.screenshot({ path: `${SHOTS}/${String(++n).padStart(3, '0')}-${name}.jpg`, type: 'jpeg', quality: 70 }); };
   const run = (s) => p.evaluate((x) => window.Dragoshi.run(x), s), vis = (sel) => p.evaluate((q) => { const e = document.querySelector(q); return !!e && !e.closest('[hidden]'); }, sel);
   await run(.6); await shot('home'); let pick = 0; const t0 = Date.now();

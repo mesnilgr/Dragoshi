@@ -1,14 +1,36 @@
-// audio.js — every sound is made here, no audio files. The voice is the one of the device.
+// audio.js — sounds are made here; the music is real recordings (music/CREDITS.md). The voice is the one of the device.
+export const TUNES = {
+  printemps1: ['Vivaldi', 'Le Printemps', 'Spring'], printemps3: ['Vivaldi', 'Le Printemps, danse des bergers', 'Spring, country dance'], poussins: ['Moussorgski', 'Ballet des poussins dans leurs coques', 'Ballet of the unhatched chicks'], automne1: ['Vivaldi', 'L’Automne', 'Autumn'], brandebourg: ['Bach', 'Concerto brandebourgeois n° 3', 'Brandenburg Concerto No. 3'], nuit: ['Mozart', 'Une petite musique de nuit', 'A Little Night Music'],
+  aria: ['Bach', 'Aria des Variations Goldberg', 'Aria from the Goldberg Variations'], hiver2: ['Vivaldi', 'L’Hiver, au coin du feu', 'Winter, by the fire'], hiver1: ['Vivaldi', 'L’Hiver', 'Winter'], orage: ['Vivaldi', 'L’Été, l’orage', 'Summer, the storm'], baba: ['Moussorgski', 'La Cabane sur des pattes de poule', 'The Hut on Hen’s Legs'], kiev: ['Moussorgski', 'La Grande Porte de Kiev', 'The Great Gate of Kiev'],
+};
 export class Sound {
-  constructor() { this.on = true; this.voiceOn = true; this.ctx = null; this.lang = 'fr'; }
+  constructor() { this.on = true; this.voiceOn = true; this.ctx = null; this.lang = 'fr'; this.musicOn = true; this.list = []; this.quiet = false; this.cur = null; this.voice = null;
+    try { const sy = window.speechSynthesis; if (sy) { sy.getVoices(); document.addEventListener('visibilitychange', () => this.level()); setInterval(() => this.level(), 250); } } catch (e) { /* no voice */ } }
   /** Must be called from a tap: browsers only start audio after a gesture. */
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); this.music(); return; }
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = .5; const comp = this.ctx.createDynamicsCompressor(); this.master.connect(comp); comp.connect(this.ctx.destination);
-      const n = this.ctx.sampleRate * 2, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l = (l + .04 * w) / 1.04; d[i] = w * .5 + l * 6; } this.noiseBuf = b;
+      const n = this.ctx.sampleRate * 2, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l = (l + .04 * w) / 1.04; d[i] = w * .5 + l * 6; } this.noiseBuf = b; this.music();
     } catch (e) { this.ctx = null; }
+  }
+  /** The pieces for this moment; the one that is playing goes on if it belongs. */
+  play(list) { this.list = list; this.music(); }
+  music() {
+    if (!this.ctx || !this.list.length || !this.on || !this.musicOn) { this.level(); return; } if (this.cur && this.list.includes(this.cur.id)) { this.level(); return; }
+    this.next(this.list[0]);
+  }
+  next(id) {
+    const old = this.cur; if (old) { old.g.gain.setTargetAtTime(0, this.ctx.currentTime, .5); setTimeout(() => { old.a.pause(); old.a.removeAttribute('src'); old.a.load(); }, 2200); }
+    const a = new Audio(`music/${id}.mp3`), g = this.ctx.createGain(); g.gain.value = 0; try { this.ctx.createMediaElementSource(a).connect(g); } catch (e) { return; } g.connect(this.ctx.destination); const me = this.cur = { id, a, g, v: -1 };
+    a.addEventListener('ended', () => { if (this.cur === me) { this.cur = null; const L = this.list; if (L.length) this.next(L[(L.indexOf(id) + 1) % L.length]); } }); a.addEventListener('error', () => { if (this.cur === me) me.dead = true; }); this.level();
+  }
+  /** Soft under the voice, softer while the child writes, silent when the page is hidden. */
+  level() {
+    const m = this.cur; if (!m || m.dead) return; const on = this.on && this.musicOn && !document.hidden; let talk = false; try { talk = window.speechSynthesis.speaking; } catch (e) { /* no voice */ }
+    if (on && m.a.paused && !m.wait) { m.wait = true; m.a.play().then(() => { m.wait = false; }, () => { setTimeout(() => { m.wait = false; }, 3000); }); } if (!on && !m.a.paused) m.a.pause();
+    const v = on ? (talk ? .12 : this.quiet ? .2 : .42) : 0; if (v !== m.v) { m.v = v; m.g.gain.setTargetAtTime(v, this.ctx.currentTime, talk ? .12 : .6); }
   }
   tone(f, at, dur, { type = 'sine', vol = .3, to = null, attack = .005 } = {}) {
     const c = this.ctx; if (!c || !this.on) return; const t0 = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
@@ -47,7 +69,7 @@ export class Sound {
   fanfare() { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => this.tone(f, i * .15, .36, { type: 'triangle', vol: .2 })); }
   say(text) {
     if (!this.on || !this.voiceOn || !text) return;
-    try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[«»]/g, '')); u.lang = this.lang === 'en' ? 'en-US' : 'fr-FR'; u.rate = .92; u.pitch = 1.08; sy.speak(u); } catch (e) { /* no voice here: the text is on screen */ }
+    try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[«»]/g, '')); u.lang = this.lang === 'en' ? 'en-US' : 'fr-FR'; const vs = sy.getVoices(), k = this.lang === 'en' ? 'en' : 'fr', v = vs.find((x) => x.lang.replace('_', '-') === u.lang && x.localService) || vs.find((x) => x.lang.replace('_', '-') === u.lang) || vs.find((x) => x.lang.toLowerCase().startsWith(k)); if (v) u.voice = v; u.rate = .92; u.pitch = 1.08; sy.speak(u); } catch (e) { /* no voice here: the text is on screen */ }
   }
   hush() { try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
   buzz(ms = 12) { try { if (this.on && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }

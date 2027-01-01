@@ -184,11 +184,11 @@ function leafTex(kind) {
 const leafMat = (map) => windy(new THREE.MeshLambertMaterial({ map, alphaTest: .42, vertexColors: true, side: THREE.DoubleSide }), .045, { soft: true });
 let MATL = {};
 /** A mass of leaves around a few balls [x, y, z, r]. lo, hi: colours in the shade and in the sun. */
-export function leaves(blobs, { n = 70, size = .8, lo = 0x2f7f4a, hi = 0xa6d94f, kind = 'leaf', seed = 1, flat = .9 } = {}) {
+export function leaves(blobs, { n = 70, size = .8, lo = 0x2f7f4a, hi = 0xa6d94f, kind = 'leaf', seed = 1, flat = .9, core: dark } = {}) {
   LEAF ||= leafTex('leaf'); NEEDLE ||= leafTex('needle'); MATL[kind] ||= leafMat(kind === 'leaf' ? LEAF : NEEDLE);
   const r = chance(seed), P = [], N = [], CO = [], U = [], I = [], A = C(lo), B = C(hi), c = new THREE.Color(), d = V(), a = V(), b = V(), up = V(), ys = blobs.map((q) => q[1] - q[3]), y0 = Math.min(...ys), y1 = Math.max(...blobs.map((q) => q[1] + q[3])), cx = blobs.reduce((s, q) => s + q[0], 0) / blobs.length, cz = blobs.reduce((s, q) => s + q[2], 0) / blobs.length, cy = (y0 + y1) / 2, core = new THREE.Group();
   for (const [x, y, z, R] of blobs) {
-    const s = new THREE.Mesh(new THREE.IcosahedronGeometry(R * .84, 2), leaves.core ||= new THREE.MeshLambertMaterial({ color: 0x2e7a45 })); s.position.set(x, y, z); s.scale.y = flat; s.castShadow = s.receiveShadow = true; core.add(s);
+    const s = new THREE.Mesh(new THREE.IcosahedronGeometry(R * .84, 2), dark ? new THREE.MeshLambertMaterial({ color: dark }) : leaves.core ||= new THREE.MeshLambertMaterial({ color: 0x2e7a45 })); s.position.set(x, y, z); s.scale.y = flat; s.castShadow = s.receiveShadow = true; core.add(s);
     const M = Math.round(n * Math.max(.5, R * R));
     for (let i = 0; i < M; i++) {
       const t = 1 - 2 * (i + .5) / M, q = Math.sqrt(1 - t * t), f = i * 2.39996; d.set(Math.cos(f) * q, t, Math.sin(f) * q); const px = x + d.x * R * r(.86, 1.02), py = y + d.y * R * flat * r(.86, 1.02), pz = z + d.z * R * r(.86, 1.02), o = P.length / 3;

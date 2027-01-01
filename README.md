@@ -24,6 +24,7 @@ Site statique, modules JavaScript, sans étape de build. Rien n'est chargé depu
 | Fichier | Rôle |
 |---|---|
 | `js/week.js` | le déroulé : phrases, choix, missions papier, et ce que les repas changent |
+| `js/words.js` | les mots des bulles : image, genre, difficulté, phrase à écouter |
 | `js/actions.js` | ce que chaque phrase provoque |
 | `js/world.js` | île, ciel, mer, œuf, particules, caméra, horloge du jeu |
 | `js/nature.js` | ciel, nuages, eau, herbe, fleurs, arbres, rochers, vent, papillons |
@@ -32,6 +33,7 @@ Site statique, modules JavaScript, sans étape de build. Rien n'est chargé depu
 | `js/pad.js` | la ligne d'écriture |
 | `js/letters.js`, `tracer.js`, `desk.js`, `ink.js`, `photos.js`, `pen.js`, `cues.js` | repris de Crayon d'Or |
 | `js/store.js` | progression, aide par lettre, ouverture du matin et du soir |
+| `js/audio.js`, `music/` | sons fabriqués par le code, musique classique enregistrée (crédits et licences dans `music/CREDITS.md`) |
 | `js/main.js`, `js/i18n.js` | écrans et textes, en français et en anglais |
 
 Sauvegarde : `localStorage` clé `dragoshi.save.v1`, IndexedDB `dragoshi` (photos) et `dragoshi-ink` (tracés). Crayon d'Or et Course des Dragons vivent à la même adresse : ne pas réutiliser leurs noms, ne pas renommer ceux-ci.
