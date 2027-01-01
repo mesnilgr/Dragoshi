@@ -39,7 +39,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
       if (st.pick) { await shot(`j${i}-plusbelle`); await p.mouse.click(w / 2, h / 2); await p.evaluate(() => { const P = window.Dragoshi.pad; if (P.picking) P.pick({ x: P.slots[0].x, y: 1 }); }); await run(.2); continue; }
       writing = false; await run(+arg('pace', 1.6)); act++; if (SHOTS) await shot(`j${i}-action`);
     }
-    for (let q = 0; q < 12 && !(await vis('#box .btn')); q++) await run(1); await run(.5); await shot(`j${i}-fin`); const next = await vis('#box .btn'); if (next && i < TO - 1) { await p.click('#box .btn:last-child'); await run(.5); await shot(`j${i}-accueil`); }
+    for (let q = 0; q < 12 && !(await vis('#box .btn')); q++) await run(1); await run(.5); await shot(`j${i}-fin`); const next = await vis('#box .btn'); if (next && i < TO - 1) { await p.click('#box .btn:last-child'); await run(.5); if (i === 13) { await p.waitForSelector('#panel:not([hidden])'); await p.click('#pBack'); await run(.5); } await shot(`j${i}-accueil`); }
     console.log(`moment ${i + 1}: ok`);
     if (errors.length) break;
   }
