@@ -65,7 +65,7 @@ function cloudTex(seed, flat = true) {
     for (const [cx, , H] of tops) for (let i = 0; i < 26; i++) { const k = r(), a = r(-1, 1), ht = H * Math.sqrt(1 - a * a) * k; L.push([(cx + a * H * .95) * w, (.8 - ht * 1.9) * h, (r(.05, .1) * (1.25 - k * .5)) * w]); }
     if (!flat) for (const q of L) q[1] = Math.min(q[1], h * .70) - h * .04; else for (let i = 0; i < 22; i++) L.push([r(.1, .9) * w, r(.74, .82) * h, r(.03, .06) * w]);
     L.sort((a, b) => a[1] - b[1]);
-    for (const [a, b, q] of L) { const y = clamp(b / h, 0, 1), top = 255 - 70 * sm(.35, .85, y), g = x.createRadialGradient(a - q * .35, b - q * .45, q * .1, a, b, q), c = (v, o) => `rgba(${v | 0},${v | 0},${v | 0},${o})`; g.addColorStop(0, c(top, 1)); g.addColorStop(.5, c(top - 10, 1)); g.addColorStop(.78, c(top - 26, .92)); g.addColorStop(.92, c(top - 34, .4)); g.addColorStop(1, c(top - 36, 0)); x.fillStyle = g; x.beginPath(); x.arc(a, b, q, 0, 7); x.fill(); }
+    for (const [a, b, q] of L) { const y = clamp(b / h, 0, 1), top = 255 - 70 * sm(.35, .85, y), g = x.createRadialGradient(a - q * .35, b - q * .45, q * .1, a, b, q), c = (v, o) => `rgba(${v | 0},${v | 0},${v | 0},${o})`; g.addColorStop(0, c(top, 1)); g.addColorStop(.3, c(top - 3, .96)); g.addColorStop(.6, c(top - 11, .62)); g.addColorStop(.84, c(top - 18, .18)); g.addColorStop(1, c(top - 20, 0)); x.fillStyle = g; x.beginPath(); x.arc(a, b, q, 0, 7); x.fill(); }
     if (!flat) return; x.globalCompositeOperation = 'destination-out'; const g = x.createLinearGradient(0, h * .72, 0, h * .9); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, h * .7, w, h * .3);
   });
 }

@@ -237,12 +237,15 @@ export class World {
 
   // ---------------------------------------------------------------- time: everything waits on the game's own clock
   tween(secs, fn, e = ease) { return new Promise((res) => this.jobs.push({ t: 0, secs: Math.max(.001, secs), fn: fn && ((t) => fn(e(t), t)), res })); }
+  /** Slow motion, for as long as something lasts. */
+  slowly(k, what) { this.pace = k; return what.then((x) => { this.pace = 1; return x; }); }
   wait(secs) { return this.tween(secs, null); }
   /** Runs at every step until the function it returns is called. */
   each(fn) { const j = { every: fn }; this.jobs.push(j); return () => { j.dead = true; }; }
-  stop() { if (this.beam) for (const b of this.beam) { b.visible = false; b.material.opacity = 0; } this.egg.whole.visible = true; this.jobs = []; this.follow = null; this.temp.clear(); this.lampOn = 0; }
+  stop() { this.pace = 1; if (this.beam) for (const b of this.beam) { b.visible = false; b.material.opacity = 0; } this.egg.whole.visible = true; this.jobs = []; this.follow = null; this.temp.clear(); this.lampOn = 0; }
 
   tick(dt) {
+    dt *= this.pace || 1;
     this.time += dt;
     for (const j of this.jobs.slice()) { if (j.dead) continue; if (j.every) { j.every(dt); continue; } j.t += dt; const k = Math.min(1, j.t / j.secs); if (j.fn) j.fn(k); if (k >= 1) { j.dead = true; j.res(); } }
     this.jobs = this.jobs.filter((j) => !j.dead);
@@ -253,7 +256,7 @@ export class World {
     const day = 1 - n, W3 = (c, a, b, d) => c.setRGB(...[0, 1, 2].map((q) => lerp(lerp(a[q], b[q], warm), d[q], n)), THREE.SRGBColorSpace);
     this.hemi.intensity = lerp(lerp(2.1, 1.75, warm), .95, n); W3(this.hemi.color, [.86, .94, 1], [1, .84, .86], [.58, .68, .92]); W3(this.hemi.groundColor, [.60, .68, .44], [.62, .48, .50], [.16, .24, .42]);
     this.key.intensity = lerp(lerp(2.7, 2.5, warm), .95, n); W3(this.key.color, [1, .95, .84], [1, .74, .50], [.72, .82, 1]);
-    this.d.u.uRim.value.setRGB(lerp(1, .5, n), lerp(lerp(.94, .7, warm), .68, n), lerp(lerp(.8, .45, warm), 1, n)); this.d.u.uRimK.value = lerp(.45, .6, Math.max(n, warm)); W3(this.s.fog.color, [.80, .93, .97], [.98, .78, .64], [.13, .23, .46]);
+    this.d.u.uRim.value.setRGB(lerp(1, .5, n), lerp(lerp(.94, .7, warm), .68, n), lerp(lerp(.8, .45, warm), 1, n)); this.d.u.uRimK.value = lerp(lerp(.4, .5, warm), .16, n); W3(this.s.fog.color, [.80, .93, .97], [.98, .78, .64], [.13, .23, .46]);
     this.stars.material.uniforms.o.value = sm(.35, .95, n); this.stars.material.uniforms.t.value = this.su.t.value = N.WIND.uT.value = this.time; this.moon.visible = this.moonH > .01; this.moon.position.set(9, lerp(-9, 21, this.moonH), -72); this.moon.lookAt(this.c.position); this.su.moonD.value.copy(this.moon.position).sub(this.c.position).normalize();
     this.clouds.userData.move(dt); this.gulls.visible = n < .5; if (this.gulls.visible) this.gulls.userData.move(this.time); this.flies.visible = n < .35; if (this.flies.visible) this.flies.userData.move(this.time, ground);
     const who = d.g.visible ? d.g.position : null; if (who) N.WIND.uD.value.copy(who); else N.WIND.uD.value.set(0, 99, 0);

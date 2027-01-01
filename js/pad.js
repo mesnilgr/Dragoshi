@@ -7,7 +7,7 @@ import { pen } from './pen.js';
 import { Nib } from './ink.js';
 import { roomy, lookAt, midHeight } from './desk.js';
 
-const TAU = Math.PI * 2, TOL = { guide: .44, fade: .4, memo: .37 }, TOP = 2.3, LOW = -1.3, INK = '#1f2b56';
+const TAU = Math.PI * 2, TOL = { guide: .44, fade: .4, memo: .37 }, TOP = 2.3, LOW = -1.3, INK = '#1f2b56', GLOW = .75, FLY = .85;
 
 export class Pad {
   constructor(canvas, sound) {
@@ -28,7 +28,7 @@ export class Pad {
     this.slots = lay.slots.map((s, i) => { const h = help(s.ch); return { ch: s.ch, x: this.x0 + s.x, w: s.w, glyph: s.glyph, i, mode: h.mode, help: h.mode, show: h.demo, misses: 0, tries: 0, ink: [], done: false, clean: true, tracer: null, star: false }; });
     this.chars = chars; this.cur = 0; this.active = true; this.picking = false; this.want = 1; this.scratch = []; this.parts = []; this.demo = null; this.arm(); this.frame(true);
   }
-  end() { this.active = false; this.want = 0; this.pointer = null; this.demo = null; this.picking = false; }
+  end() { if (this.magic) { this.magic = null; this.alpha = 0; } this.active = false; this.want = 0; this.pointer = null; this.demo = null; this.picking = false; }
   get slot() { return this.slots[this.cur]; }
   arm() {
     const s = this.slot; if (!s) return;
@@ -128,12 +128,42 @@ export class Pad {
     if (this.pointer === null) { const d = this.goal - this.cx; this.cx += d * (1 - Math.exp(-9 * dt)); if (Math.abs(this.goal - this.cx) < .01) this.cx = this.goal; }
     const s = this.slot; if (this.active && s && !s.done && !this.demo && s.help !== 'memo') { const c = s.tracer.cursor(this.pointer !== null ? .5 : 0); if (c) this.fly(s, c, dt); }
     for (const p of this.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; } this.parts = this.parts.filter((p) => p.life > 0);
+    if (this.magic) this.stepMagic(dt);
     for (const c of this.scratch) if (!c.held) c.life -= dt * 1.8; this.scratch = this.scratch.filter((c) => c.life > 0);
+  }
+
+  // ---------------------------------------------------------------- the written word comes alive
+  /** The child's own strokes light up, leave the paper and fly to target(), a place on the screen [x, y]. Done when the last letter is there. */
+  cast(target) {
+    const u = this.px, L = this.slots.filter((s) => s.baked).map((s) => { const x = s.x + s.w / 2, y = (s.glyph.top + s.glyph.bottom) / 2; return { x: this.W / 2 + (x - this.cx) * u, y: this.midY - (y - .5) * u, ink: s.baked.map((k) => k.pts.map((p) => [(p.x - x) * u, -(p.y - y) * u])) }; });
+    this.active = false; this.demo = null; const gap = Math.min(.1, .8 / Math.max(1, L.length));
+    return new Promise((res) => { this.magic = { t: 0, L, gap, target, res, u, sparks: [], hit: 0, end: GLOW + gap * (L.length - 1) + FLY }; });
+  }
+  stepMagic(dt) {
+    const m = this.magic; m.t += dt; const T = m.target(); m.at = T;
+    m.L.forEach((l, i) => {
+      const k = l.k = Math.max(0, Math.min(1, (m.t - GLOW - i * m.gap) / FLY)), e = k * k * (3 - 2 * k), side = i % 2 ? 1 : -1, cx = (l.x + T[0]) / 2 + side * this.W * .09, cy = Math.min(l.y, T[1]) - this.H * .06, a = 1 - e;
+      l.X = a * a * l.x + 2 * a * e * cx + e * e * T[0]; l.Y = a * a * l.y + 2 * a * e * cy + e * e * T[1]; l.s = 1 - .84 * e; l.r = side * .5 * Math.sin(e * Math.PI);
+      if (k > 0 && !l.gone) { l.gone = true; this.snd.tone(392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][i % 10] / 12), 0, .3, { type: 'triangle', vol: .12 }); }
+      if (k > 0 && k < 1) for (let n = 0; n < 2; n++) m.sparks.push({ x: l.X + (Math.random() - .5) * m.u * .5 * l.s, y: l.Y + (Math.random() - .5) * m.u * .5 * l.s, vx: (Math.random() - .5) * 50, vy: Math.random() * 60, life: .35 + Math.random() * .45, r: 2 + Math.random() * 5, c: Math.random() < .5 ? '#ffd45e' : '#fff6d8' });
+    });
+    for (const s of m.sparks) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; } m.sparks = m.sparks.filter((s) => s.life > 0);
+    if (m.t >= m.end && m.res) { const r = m.res; m.res = null; r(); }
+  }
+  drawMagic(g) {
+    const m = this.magic, u = m.u, W = .17 * u; g.globalAlpha = 1; g.lineCap = g.lineJoin = 'round';
+    m.L.forEach((l, i) => {
+      if (l.k >= 1) return; const hot = Math.max(0, Math.min(1, m.t / (GLOW * .55) - i / m.L.length * .8)), pulse = 1 + .12 * Math.sin(m.t * 14 + i); // the light runs from the first letter to the last
+      g.save(); g.translate(l.X ?? l.x, l.Y ?? l.y); g.rotate(l.r || 0); g.scale(l.s || 1, l.s || 1);
+      const path = (w, c) => { g.strokeStyle = g.fillStyle = c; g.lineWidth = w; for (const k of l.ink) { g.beginPath(); if (k.length < 2) { g.arc(k[0][0], k[0][1], w * .7, 0, TAU); g.fill(); } else { g.moveTo(...k[0]); for (let j = 1; j < k.length; j++) g.lineTo(...k[j]); g.stroke(); } } };
+      if (hot) { path(W * 3.4 * pulse, `rgba(255,150,40,${.16 * hot})`); path(W * 2.2 * pulse, `rgba(255,170,50,${.34 * hot})`); } path(W * (1 + .25 * hot), hot < .5 ? INK : '#ff9d2e'); if (hot >= .5) path(W * .6, '#fff3c4'); g.restore();
+    });
+    for (const s of m.sparks) { g.globalAlpha = Math.min(1, s.life * 3); g.fillStyle = s.c; star(g, s.x, s.y, s.r); } g.globalAlpha = 1;
   }
 
   draw() {
     const g = this.g, d = this.dpr; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.cv.width, this.cv.height); if (this.alpha < .01 || !this.slots.length) return;
-    g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = this.alpha; g.lineCap = g.lineJoin = 'round'; const u = this.px, X = (x) => this.W / 2 + (x - this.cx) * u, Y = (y) => this.midY - (y - .5) * u, L = this.x0 - 1, R = this.x0 + this.width + 1;
+    g.setTransform(d, 0, 0, d, 0, 0); if (this.magic) g.save(); g.globalAlpha = this.magic ? Math.max(0, Math.min(this.alpha, 1 - (this.magic.t - GLOW * .6) / .45)) : this.alpha; g.lineCap = g.lineJoin = 'round'; const u = this.px, X = (x) => this.W / 2 + (x - this.cx) * u, Y = (y) => this.midY - (y - .5) * u, L = this.x0 - 1, R = this.x0 + this.width + 1;
     const stroke = (pts, from = 0, to = pts.length - 1, fx = X, fy = Y) => { g.beginPath(); g.moveTo(fx(pts[from].x), fy(pts[from].y)); for (let i = from + 1; i <= to; i++) g.lineTo(fx(pts[i].x), fy(pts[i].y)); g.stroke(); }, disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
     // the paper: sky, grass, ground
     const rad = .3 * u, box = () => { g.beginPath(); g.roundRect(X(L), Y(TOP), (R - L) * u, (TOP - LOW) * u, rad); };
@@ -142,6 +172,7 @@ export class Pad {
     const line = (y, w, c, dash) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); g.moveTo(X(L) + 2, Y(y)); g.lineTo(X(R) - 2, Y(y)); g.stroke(); g.setLineDash([]); };
     line(2, 1.5, 'rgba(70,140,190,.55)'); line(1, 1.8, 'rgba(70,120,170,.65)', [.14 * u, .14 * u]); line(0, Math.max(3, .045 * u), '#3f6fa8'); line(-1, 1.5, 'rgba(170,115,65,.5)', [.05 * u, .12 * u]); this.icons(g, Math.max(X(L) + .12 * u, 6), Y, u);
     for (const x of this.gaps) { g.strokeStyle = 'rgba(63,111,168,.38)'; g.lineWidth = 1.6; g.setLineDash([.07 * u, .08 * u]); g.beginPath(); g.ellipse(X(x), Y(.38), .25 * u, .33 * u, 0, 0, TAU); g.stroke(); g.setLineDash([]); } // an egg of space between two words
+    if (this.magic) { g.restore(); this.drawMagic(g); return; }
     g.strokeStyle = g.fillStyle = INK; g.lineWidth = .17 * u; for (const s of this.slots) if (s.baked) for (const k of s.baked) k.dot || k.pts.length < 2 ? disc(X(k.pts[0].x), Y(k.pts[0].y), .12 * u) : stroke(k.pts);
     for (const s of this.slots) if (s.star || s.best) { g.fillStyle = '#ffb81f'; star(g, X(s.x + s.w / 2), Y(Math.max(1.5, Math.min(2.1, s.glyph.top + .3))), .15 * u); }
     for (const s of this.slots) if (s.best) { g.strokeStyle = '#ffb81f'; g.lineWidth = .07 * u; g.beginPath(); g.ellipse(X(s.x + s.w / 2), Y((s.glyph.top + s.glyph.bottom) / 2), (s.w / 2 + .32) * u, ((s.glyph.top - s.glyph.bottom) / 2 + .3) * u, 0, 0, TAU); g.stroke(); }
