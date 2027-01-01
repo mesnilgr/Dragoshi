@@ -3,6 +3,7 @@ import { file, jpegOf, download, whenOf } from './keep.js';
 import { samples, stateOf, ORDER, drawLetter } from './follow.js';
 import { World, SPOT } from './world.js';
 import { makeActions } from './actions.js';
+import { tunesFor } from './music.js';
 import { WEEK, stepAt, sentence, linesOf } from './week.js';
 import { Pad } from './pad.js';
 import { pen } from './pen.js';
@@ -70,8 +71,7 @@ function goHome() {
 }
 
 /** Each moment has its music: bright in the morning, calm in the evening, grand on the great days. */
-const MUSIC = { '1a': ['printemps1', 'poussins'], '1p': ['aria', 'nuit'], '2a': ['poussins', 'baba'], '2p': ['hiver2', 'aria'], '3a': ['printemps1', 'kiev'], '3p': ['nuit', 'hiver2'], '4a': ['printemps3', 'brandebourg'], '4p': ['hiver2', 'nuit'], '5a': ['automne1', 'printemps3'], '5p': ['aria', 'nuit'], '6a': ['brandebourg', 'automne1'], '6p': ['orage', 'hiver2'], '7a': ['kiev', 'hiver1'], '7p': ['nuit', 'kiev'] };
-const tunes = (s) => MUSIC[(s.day - 1) % 7 + 1 + (s.am ? 'a' : 'p')];
+const tunes = (s) => tunesFor(s.day, s.am);
 /** Can this device draw the picture? Old tablets miss the newest ones, and show an empty box instead. */
 const seen = new Map();
 function drawable(pic) { if (seen.has(pic)) return seen.get(pic); let ok = true; try { const cv = el('canvas', { width: 24, height: 24 }), x = cv.getContext('2d', { willReadFrequently: true }); x.font = '18px sans-serif'; x.fillText(pic, 0, 19); const d = x.getImageData(0, 0, 24, 24).data; ok = false; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 60 && Math.max(d[i], d[i + 1], d[i + 2]) > 50) { ok = true; break; } } catch (e) { /* cannot tell: keep it */ } seen.set(pic, ok); return ok; }
