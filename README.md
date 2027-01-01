@@ -35,6 +35,7 @@ Site statique, modules JavaScript, sans étape de build. Rien n'est chargé depu
 | `js/flight.js`, `js/sky.js` | le vol par consignes écrites, ses figures et ses anneaux ; l'archipel survolé |
 | `js/shell.js` | la coquille de l'œuf : fissures, morceaux, éclosion |
 | `js/world.js` | île, ciel, mer, œuf, particules, caméra, horloge du jeu |
+| `js/magic.js` | le mot magique : ce que chaque lettre éveille, et le mot écrit qui rejoint le dragon |
 | `js/nature.js` | ciel, nuages, eau, herbe, fleurs, arbres, rochers, vent, papillons |
 | `js/thumbs.js` | les images des cartes de choix, prises avec les objets du jeu |
 | `js/dragon.js` | le dragon (repris de Course des Dragons), du bébé au jeune dragon |

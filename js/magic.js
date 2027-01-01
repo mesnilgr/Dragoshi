@@ -4,7 +4,7 @@ import { V, rnd, TAU, clamp } from './world.js';
 
 const KIND = [
   ['fire', /^(fireColor|bigBreath|campfire|roast|relight|.*[Ff]ire.*|.*[Bb]reath)$/], ['eat', /^(eat|feed|taste|picnic)/], ['sleep', /^(sleep|snore|nap|dream)/], ['water', /^(bath|swim|rain|splash|dive)/],
-  ['fly', /^(air|fly|flyHow|glide|openWings|trip|skyDraw|farewell|comeback|ride|visit|travel)/],
+  ['fly', /^(air|journey|duo|fly|flyHow|glide|openWings|trip|skyDraw|farewell|comeback|ride|visit|travel)/],
 ];
 const kind = (act) => (KIND.find(([, re]) => re.test(act)) || ['magic'])[0];
 const GOLD = [0xffe066, 0xfff3c0, 0xffb84a];
