@@ -28,7 +28,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
         if (step === 3 && btns.length) { await btns[btns.length - 1].click(); await run(1); continue; }
         await p.click('#free > .btn'); await run(.3); continue;
       }
-      if (await vis('#cards')) { await run(1); await shot(`j${i}-choix`); await p.click(`#cards .opt:nth-child(${(pick++ % 3) + 1})`); continue; }
+      if (await vis('#cards')) { await run(1); await shot(`j${i}-choix`); const many = (await p.$$('#cards .opt')).length; await p.click(`#cards .opt:nth-child(${(pick++ % many) + 1})`); continue; }
       const st = await p.evaluate(() => { const D = window.Dragoshi; return { on: D.pad.active && !!D.pad.slot, pick: D.pad.picking }; });
       if (st.on) {
         if (!writing) { writing = true; act = 0; await run(1.2); }

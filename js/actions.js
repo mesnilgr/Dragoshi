@@ -1,9 +1,10 @@
 // actions.js — what each sentence makes happen. Every action ends with the dragon back home and looking at the child.
-import { World, V, SPOT, ROCK_H, ground, FOOD, KEEP, balloon, mesh, group, clamp, lerp, ease, rnd, TAU, M } from './world.js';
+import { World, V, SPOT, SHELF, ROCK_H, ground, FOOD, KEEP, balloon, mesh, group, clamp, lerp, ease, rnd, TAU, M } from './world.js';
 import { BUILD } from './isle.js';
 import { addIsle } from './isle-acts.js';
 import { addFlight } from './flight.js';
 import { addMonth } from './month-acts.js';
+import { addJourneys, TRIPS, waiting } from './journey-acts.js';
 import { pictureOf } from './pictures.js';
 import { tall } from './train.js';
 import { lookOf, HUE, TINT, TINT_BELLY } from './week.js';
@@ -163,20 +164,21 @@ export function makeActions(W, S) {
     await walk(p.x - 2.5, p.z + 1.2, 2.6); await turnTo(.2, .25); S.splash(); const a0 = g.rotation.y; await W.tween(.9, (t) => { g.rotation.y = a0 + Math.sin(t * 40) * .22; if (Math.random() < .7) W.burst('smoke', d.face(V()), 2, { c: 0xd9f4ff, size: .16, sp: 2.6, up: 2, g: 8, life: .6 }); }, (t) => t); g.rotation.y = a0; W.burst('star', d.face(V()), 10, { c: 0xffffff, size: .3, g: 0 }); cam.home(1.4); await goHome(3); };
 
   // ---------------------------------------------------------------- journeys
-  const AWAY = { moon: [9, 26, -60], sea: [-44, 9, -56], mountain: [-46, 17, -84] };
+  const AWAY = { moon: [9, 26, -60], sea: [-44, 9, -56], mountain: [-46, 17, -84], snow: [-30, 14, -74], volcano: [34, 12, -74], clouds: [8, 34, -62] };
   const ride = (b) => { b.add(g); g.position.set(0, -.18, 0); g.rotation.set(0, .2, 0); const s = 1 / b.scale.x; d.size(lookOf(picks, day).scale * s * .78); d.g.visible = true; };
   const unride = () => { W.s.add(g); d.size(lookOf(picks, day).scale); };
   A.trip = async (v) => {
     const b = balloon(), p0 = V(-2.9, ground(-2.9, 3.0) + .42, 3.0); b.scale.setScalar(1); b.position.copy(p0).add(V(-9, 9, -6)); W.temp.add(b); await W.view({ at: [-1.2, 3, 2], dist: 13.5, up: 2.4, turn: .2 }, 1); const a = b.position.clone(); await W.tween(1.8, (t) => { b.position.lerpVectors(a, p0, t); }); S.land();
     await walk(-1.5, 3.0, 3); await turnTo(-Math.PI / 2, .2); S.hop(); const q = g.position.clone(); await W.tween(.6, (t) => { g.position.lerpVectors(q, p0, t); g.position.y += Math.sin(t * Math.PI) * 1.5; }, (t) => t); S.land(); ride(b); S.chirp(1.1); await pose({ jaw: .3, tilt: .3 }, .25); await pose({ jaw: 0, tilt: -.2 }, .3); await pose({ tilt: 0 }, .2); S.flame(1);
     const to = V(...AWAY[v]), n0 = W.night, m0 = W.moonH; W.track(() => ({ pos: V(1.5, 3.4, 15 + 3 * W.back), at: b.position.clone().add(V(0, 1.5, 0)) }), 2.4); S.night(); await W.tween(6, (t) => { const k = t * t; b.position.lerpVectors(p0, to, k); b.position.y = lerp(p0.y, to.y, Math.sin(t * Math.PI / 2)) + 0; b.position.x += Math.sin(t * 7) * .5; W.night = lerp(n0, 1, t); W.moonH = lerp(m0, 1, t); b.scale.setScalar(lerp(1, v === 'moon' ? .8 : 1, t)); }, (t) => t);
-    W.burst('star', b.position, 20, { kind: 'fire', c: 0xffe9a0, size: 2.4, sp: 6, up: 6, life: 1.6 }); S.star(); W.temp.remove(b); g.visible = false; W.s.add(g); W.away = true; await W.wait(1.4); };
-  A.arrive = async () => {
-    const v = picks.trip || 'moon', b = balloon(), from = V(...AWAY[v]), p0 = V(-2.9, ground(-2.9, 3.0) + .42, 3.0); W.away = false; rebuild(); W.temp.add(b); b.position.copy(from); ride(b); const k = KEEP[v](); k.scale.setScalar(1.1); k.position.set(.62, 1.15, .6); b.add(k);
+    W.burst('star', b.position, 20, { kind: 'fire', c: 0xffe9a0, size: 2.4, sp: 6, up: 6, life: 1.6 }); S.star(); if (trips.has(v)) await trips.there(b, v); W.temp.remove(b); g.visible = false; W.s.add(g); W.away = true; await W.wait(1.4); };
+  A.arrive = async (to) => {
+    const v = trips.has(to) ? to : picks.trip || 'moon', b = balloon(); if (trips.has(v)) await trips.leave(b, v); const from = V(...AWAY[v]), p0 = V(-2.9, ground(-2.9, 3.0) + .42, 3.0); W.away = false; rebuild(); W.temp.add(b); b.position.copy(from); ride(b); const k = KEEP[v](); k.scale.setScalar(1.1); k.position.set(.62, 1.15, .6); b.add(k);
     W.track(() => ({ pos: V(1.5, 3.4, 13 + 3 * W.back), at: b.position.clone().add(V(0, 1.5, 0)) }), 2.6); S.tune(); await W.tween(5, (t) => { b.position.lerpVectors(from, p0, t); b.position.y = lerp(from.y, p0.y, t * t); b.position.x += Math.sin(t * 9) * .4 * (1 - t); }, (t) => 1 - (1 - t) ** 2.2); S.land(); S.chirp(1.2); await pose({ jaw: .4, tilt: .3 }, .25); await pose({ jaw: 0, tilt: 0 }, .3);
     unride(); g.position.copy(p0); W.s.attach(k); S.hop(); const q = p0.clone(), e1 = V(-1.3, ground(-1.3, 2.6), 2.6); cam.home(1.4, { dist: 9.5 }); const k0 = k.position.clone(); await W.tween(.7, (t) => { g.position.lerpVectors(q, e1, t); g.position.y += Math.sin(t * Math.PI) * 1.4; }, (t) => t); S.land(); W.each((dt) => { if (k.parent !== W.s) return; k.rotation.y += dt * 2; }); await W.tween(.5, (t) => { k.position.lerpVectors(k0, d.face(V()).add(V(0, 1, 0)), t); }); const stop = W.each(() => { k.position.copy(d.face(V())).add(V(0, 1.0 + Math.sin(W.time * 3) * .06, 0)); }); 
-    const b0 = b.position.clone(); W.tween(3, (t) => { b.position.set(b0.x - t * 12, b0.y + t * 15, b0.z - t * 16); }).then(() => W.temp.remove(b)); await goHome(2.6); W.gift = { k, stop }; S.purr(); await W.wait(.3); };
+    const b0 = b.position.clone(); W.tween(3, (t) => { b.position.set(b0.x - t * 12, b0.y + t * 15, b0.z - t * 16); }).then(() => W.temp.remove(b)); await goHome(2.6); W.gift = { k, stop, v }; S.purr(); await W.wait(.3); };
   A.answer = async (v) => { const gift = W.gift; await cam.home(.6); if (v === 'bravo') { await hop(.7, .5); await hop(1, .55); } else if (v === 'thanks') { await pose({ nod: .45, lid: 1 }, .35); S.purr(); await W.wait(.5); await pose({ nod: 0, lid: 0 }, .3); } else { S.chirp(1.1); await pose({ tilt: .4, jaw: .4 }, .25); await pose({ tilt: -.4 }, .3); await pose({ tilt: 0, jaw: 0 }, .2); } hearts();
+    const w = gift && trips.has(gift.v) ? gift.v : null; if (w) return trips.place(w, gift);
     const p = at('keep', 1.1); await cam.spot('keep', .9, { dist: 8.5, y: 1, turn: -.38 }); if (gift) { gift.stop(); const a = gift.k.position.clone(); S.magic(); await W.tween(1.1, (t) => { gift.k.position.lerpVectors(a, p, t); gift.k.position.y += Math.sin(t * Math.PI) * 1.6; }); W.s.remove(gift.k); W.gift = null; } W.keep(picks.trip || 'moon'); W.burst('star', p, 20, { c: [0xffe066, 0xffffff], size: .3 }); await W.wait(1.2); await cam.home(1); };
   A.eatWings = meal('wings', async () => { rebuild(); d.wingSize(0); const to = d.look.wings || .6, a = g.rotation.y; await turnTo(2.5, .5); S.purr(); await W.tween(1, (t) => { d.p.tail = Math.sin(t * 30) * .3; d.p.squash = Math.sin(t * 40) * .03; }); d.p.squash = d.p.tail = 0; S.magic(); W.burst('star', g.position.clone().add(V(0, 1.2, 0)), 24, { c: [d.look.wing, 0xffffff], size: .32, sp: 2.6 }); await W.tween(1.3, (t) => { d.wingSize(lookOf(picks, day).wings * t * (1 + Math.sin(t * Math.PI) * .25)); }); await pose({ turn: .6 }, .4); S.chirp(1.3); await W.wait(.6); await pose({ turn: 0 }, .3); await turnTo(a, .4); });
   A.openWings = async () => { await cam.home(.8, { dist: 8.5, turn: 0, up: 2.2 }); await turnTo(0, .3); await pose({ squash: .15 }, .3); S.flap(); await pose({ squash: -.05, fold: 0, nod: -.25 }, .5); S.fanfare(); W.burst('star', g.position.clone().add(V(0, 1.4, 0)), 24, { c: [d.look.wing, 0xffffff], size: .34, sp: 3.4 }); await W.wait(.9); d.p.rate = 13; for (let i = 0; i < 5; i++) { S.flap(); d.p.flap = .6; W.burst('smoke', g.position, 5, { c: 0xf4e6c0, size: .3, sp: 2.4, up: .4, life: .5 }); await W.wait(.36); } await pose({ flap: 0 }, .2); await happy(); await pose({ fold: 1 }, .5); await faceMe(); };
@@ -292,8 +294,8 @@ export function makeActions(W, S) {
       W.night = step.am ? (cold ? .42 : 0) : .42; W.sun = step.am ? (cold ? .05 : .75) : .22; W.moonH = step.am ? 0 : .12; W.fireLit = !!P.campfire; W.lamp.color.set(0xffa040);
       e.g.visible = egg; e.in.rotation.set(0, 0, 0); e.in.scale.setScalar(1); e.g.position.set(SPOT.nest[0], ground(...SPOT.nest) + (P.nest ? .3 : .12), SPOT.nest[1]); e.paint(P.eggColor ? HUE[P.eggColor] : 0xf4ead2, P.crack ? 2 : P.knock ? 1 : 0);
       for (const k of ['nest', 'tree', 'keep', 'shells', 'fire']) W.put(k, null);
-      if (P.nest) W.nest(P.nest); if (P.tree) W.tree(P.tree); if (P.trip && P.answer) W.keep(P.trip); if (P.hatch) W.shells(); if (P.campfire) W.campfire();
-      Object.assign(d.p, { lid: 0, jaw: 0, nod: 0, turn: 0, tilt: 0, tail: 0, fold: 1, flap: 0, walk: 0, legs: 0, sway: .6, squash: 0 }); W.s.add(g); W.away = (P.trip && day === 4 && !step.am) || (day === 5 && step.am && !P.answer) || (!!P.farewell && !P.back); d.build(lookOf(P, day, !!P.become)); g.visible = !egg && !W.away; g.position.set(...home()); g.rotation.set(0, .32, 0); api.egg = egg;
+      if (P.nest) W.nest(P.nest); if (P.tree) W.tree(P.tree); if (P.trip && P.answer) W.keep(P.trip); for (const [, a, v] of TRIPS) W.souvenir(v, !!P[a] && P.gift !== v); if (P.hatch) W.shells(); if (P.campfire) W.campfire();
+      Object.assign(d.p, { lid: 0, jaw: 0, nod: 0, turn: 0, tilt: 0, tail: 0, fold: 1, flap: 0, walk: 0, legs: 0, sway: .6, squash: 0 }); W.s.add(g); W.away = waiting(P) || (P.trip && day === 4 && !step.am) || (day === 5 && step.am && !P.answer) || (!!P.farewell && !P.back); d.build(lookOf(P, day, !!P.become)); g.visible = !egg && !W.away; g.position.set(...home()); g.rotation.set(0, .32, 0); api.egg = egg;
     },
     /** Where the eye rests between two actions; f and size: the place left free above the writing line. */
     bubble,
@@ -303,8 +305,9 @@ export function makeActions(W, S) {
     nod: () => { if (W.egg.g.visible) { e.glow = Math.max(e.glow, .5); shake(.3, .05, 24); } else if (!W.away) { d.p.jaw = .2; W.tween(.3, (t) => { d.p.jaw = .2 * (1 - t); d.p.tilt = Math.sin(t * Math.PI) * .12; }); } },
   };
   const month = addMonth(A, { W, S, d, g, pose, calm, turnTo, faceMe, walk, hop, hearts, happy, mouth, dir, breath, toNight, home, cam, api, sprite, sticker, bubTex, goHome, flight, landHome, rebuild, FIRE, BREATH, at, picks: () => picks, lang: () => api.lang || 'fr', storyPic: (L, o) => sticker(pictureOf(o.fr)) }); void month;
+  const trips = addJourneys(A, { W, S, d, g, pose, calm, turnTo, faceMe, walk, hop, hearts, happy, mouth, dir, breath, toNight, home, cam, api, goHome, flight, landHome, nose, ride, lookScale: () => lookOf(picks, day).scale, BREATH, FIRE, picks: () => picks, month });
   const breath0 = A.bigBreath; A.bigBreath = (v, ...a) => (v === 'sea' ? month.sea() : breath0(v, ...a));
   /** One more stage of its life: new ornaments, and a roar to show them. */
-  A.stage = async (v) => { await A.become(v); await cam.home(.8, { dist: 10.5, turn: -.25 }); await turnTo(.9, .4); await pose({ nod: -.3 }, .3); pose({ jaw: 1, nod: -.1, fold: 0 }, .12); S.roar(); await breath(1.3, { c: FIRE[picks.fireColor] || FIRE.orange, light: 16, n: 90, sp: 6.5, up: .25 }); W.burst('star', g.position.clone().add(V(0, 1.6, 0)), 40, { c: [0xffe066, 0xffffff, d.look.wing], size: .36, sp: 4.5, up: 3.5 }); await calm(.4); await faceMe(); await happy(); };
+  A.stage = async (v) => { await A.become(String(v).replace(/^\d/, '')); await cam.home(.8, { dist: 10.5, turn: -.25 }); await turnTo(.9, .4); await pose({ nod: -.3 }, .3); pose({ jaw: 1, nod: -.1, fold: 0 }, .12); S.roar(); await breath(1.3, { c: FIRE[picks.fireColor] || FIRE.orange, light: 16, n: 90, sp: 6.5, up: .25 }); W.burst('star', g.position.clone().add(V(0, 1.6, 0)), 40, { c: [0xffe066, 0xffffff, d.look.wing], size: .36, sp: 4.5, up: 3.5 }); await calm(.4); await faceMe(); await happy(); };
   return api;
 }

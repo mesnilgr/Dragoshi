@@ -137,7 +137,7 @@ function bodyGeo(L) {
     hornC([V(sx * .2, 1.12, 2.15), V(sx * .42, 1.62, 1.75), V(sx * .62, 1.98, 1.05), V(sx * .6, 2.22, .45)], .17);
     for (let k = 0; k < 3; k++) P.push(part(new THREE.ConeGeometry(.2, 1.05 - k * .16, 3), L.crest, [sx * (.55 + k * .03), .98 - k * .3, 1.72], [-.7, 0, -sx * (1.1 + k * .42)], [1, 1, .35], { t: .22 }));
   }
-  const GOLD = 0xffc531, GEM = new THREE.Color(L.wing).offsetHSL(.5, .2, 0).getHex();
+  const GOLD = 0xffc531, GEM = ((h) => (h.getHSL({}).h > .93 || h.getHSL({}).h < .1 ? 0x35b8ff : 0xff3f6a))(new THREE.Color(L.main));
   if (L.lv >= 2) { // bigger: golden rings on its horns, shoulder spikes, a fan at the end of its tail
     for (const sx of [-1, 1]) {
       const horn = new THREE.CatmullRomCurve3([V(sx * .2, 1.12, 2.15), V(sx * .42, 1.62, 1.75), V(sx * .62, 1.98, 1.05), V(sx * .6, 2.22, .45)]); for (const [u, r] of [[.34, .135], [.54, .1], [.72, .068]]) { const p = horn.getPointAt(u), q = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), horn.getTangentAt(u))); P.push(part(new THREE.TorusGeometry(r, .034, 10, 22), GOLD, p.toArray(), [q.x, q.y, q.z], 0, { t: .1 })); }

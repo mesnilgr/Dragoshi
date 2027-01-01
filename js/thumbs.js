@@ -46,6 +46,8 @@ export function makeThumbs(W) {
       case 'flyHow': { const o = { rot: v === 'far' ? 2.6 : .95, y: .6, size: v === 'far' ? 6.5 : 6.2, look: v === 'far' ? 1.4 : 1.55, tilt: 0 }, f = { fold: 0, legs: 1 }; return A(f, o, ...(v === 'high' ? [cloud().translateX(-1).translateY(.2), up(2.3, .2, 2.8, EMBER)] : v === 'fast' ? [0, 1, 2].map((i) => mesh(new THREE.CapsuleGeometry(.05, 1 - i * .2, 3, 8).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5aa9dd, toneMapped: false }), [-2.1 + i * .1, .75 + i * .6, -.3])) : [N.farIsland(1.8, 3, 5, .6).translateX(1.5).translateY(-.2)])); }
       case 'count': return [v === 'cloud' ? cloud() : star5(.85, 0xffcf4a), 0, 2.4];
       case 'skyDraw': return [v === 'star' ? star5(.85, 0xffcf4a) : v === 'flower' ? flower(0xff8fb8) : crescent(), 0, 2.4];
+      case 'gift': case 'keepsake': return [KEEP[v](), 0, v === 'clouds' ? 1.15 : 1.35];
+      case 'stage': v = String(v).replace(/^\d/, ''); // falls through
       case 'become': return v === 'strong' ? A({ fold: 0, nod: -.15, squash: -.03 }, { rot: 0, size: 4.9, look: 1.3 }) : v === 'pretty' ? A({ tilt: .25, lid: .1 }, { size: 3.9, look: 1.3 }, ...[[-1.3, 2.5, .7], [1.3, 2.3, .9], [1.5, 1.1, .5], [-1.5, 1.3, .45]].map(([x, y, q]) => sign('star', 0xffc23d, x, y, 0, q))) : A({ nod: -.2 }, { rot: .4, size: 4.7, look: 1.35 }, up(1.9, .1, 2.7, EMBER));
     }
     return null;

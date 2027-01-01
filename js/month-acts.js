@@ -49,8 +49,9 @@ export function addMonth(A, C) {
   // ---------------------------------------------------------------- the light, far out at sea
   /** One frame of it: the lamp, its halo, and the gold on the water. */
   const beam = (p, k) => { if (k < .02) return; glow(p, 1.1 * k, 0xffffff); glow(p, 4.2 * k); glow(p, 9 * k, 0xa8641c); for (let i = 1; i < 6; i++) if (Math.random() < .75) glow(V(p.x + rnd(-.5, .5) * i * .5, .12, p.z + 1 + i * i * .75), (.5 + i * .16) * k, 0xffc860); };
-  const shore = async (secs = 1.6) => { toNight(1.8); const k = W.back - 1; W.track(() => ({ pos: V(7 + k * .6, 3.3 + k * 2, -2.6 + k * 2.5), at: V(5.1, 2.3, -14) }), 2.2); void secs; if (g.position.z > -6) { await walk(5.6, -2.6, 6); } await walk(6.9, -8.7, 4.6); await turnTo(Math.PI + .22, .4); };
-  const back = async () => { await turnTo(.3, .4); S.chirp(1.25); hearts(); await pose({ jaw: .35, tilt: .2 }, .2); await pose({ jaw: 0, tilt: 0 }, .25); W.wait(1.1).then(() => cam.home(1.3)); g.position.set(3, ground(3, -1), -1); await goHome(4.2); };
+  const dim = (on) => { const b = W.stay.b_light; if (b) b.userData.parts.dark = on; }; // seen from the shore, the turning ray of the lighthouse would hide the sea
+  const shore = async (secs = 1.6) => { dim(true); toNight(1.8); const k = W.back - 1; W.track(() => ({ pos: V(7 + k * .6, 3.3 + k * 2, -2.6 + k * 2.5), at: V(5.1, 2.3, -14) }), 2.2); void secs; if (g.position.z > -6) { await walk(5.6, -2.6, 6); } await walk(6.9, -8.7, 4.6); await turnTo(Math.PI + .22, .4); };
+  const back = async () => { dim(false); await turnTo(.3, .4); S.chirp(1.25); hearts(); await pose({ jaw: .35, tilt: .2 }, .2); await pose({ jaw: 0, tilt: 0 }, .25); W.wait(1.1).then(() => cam.home(1.3)); g.position.set(3, ground(3, -1), -1); await goHome(4.2); };
   A.signal = async (v) => {
     let k = v === 'first' ? 0 : 1; const p = LIGHT.clone(), off = W.each(() => beam(p, k * (1 + .06 * Math.sin(W.time * 9)))); await shore();
     if (v === 'first') { await W.wait(.8); S.glow(2.4); await W.tween(2.6, (t) => { k = t; }); S.magic(); await pose({ tilt: .3 }, .35); S.chirp(1.1); await W.wait(.5); for (let i = 0; i < 2; i++) await W.tween(1.2, (t) => { k = 1 - .55 * Math.sin(t * Math.PI); }); await pose({ tilt: 0 }, .3); }
@@ -116,5 +117,5 @@ export function addMonth(A, C) {
   const seaBreath = async () => {
     const b = bottle(), p = { x: BEACH[0] + 1, z: BEACH[1] + 1.1, a: 3 }; b.scale.setScalar(1.1); W.temp.add(b); const off = float(b, p); view(1.1); await walk(BEACH[0] - .3, BEACH[1] - 1.5, 5); await turnTo(.45, .3); for (let i = 0; i < 2; i++) { S.blow(.6); await pose({ nod: -.3 - i * .15, squash: -.08 - i * .05 }, .5); } pose({ jaw: .9, nod: .05 }, .12); S.blow(3.4); const sail = W.tween(4.4, (t) => { const k = t * t; p.x = lerp(BEACH[0] + 1, 16, k); p.z = lerp(BEACH[1] + 1.1, 30, k); p.a = 3 + t * 2; }, (t) => t); await breath(3, { kind: 'soft', tile: 'smoke', c: [0xffffff, 0xdff2ff], n: 46, sp: 8.5, size: .42, grow: 1.9, life: 1, up: -.02, g: -.2, spread: .8 }); await pose({ jaw: 0, nod: 0, squash: 0 }, .3); await sail; S.fanfare(); W.burst('star', b.position, 16, { c: [0xffe066, 0xffffff], size: .8, sp: 3, up: 3 }); off(); W.temp.remove(b); await turnTo(-.3, .4); hearts(); S.chirp(1.3); await W.wait(.6); cam.home(1.3); await goHome(5); await happy();
   };
-  return { sea: seaBreath, SKY, COUNT, beam, glow, parchment, shore, back, canvas, old };
+  return { sea: seaBreath, SKY, COUNT, beam, glow, parchment, shore, back, canvas, old, chart, hold, dim };
 }

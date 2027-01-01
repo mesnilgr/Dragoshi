@@ -83,7 +83,7 @@ export const WEEK = [
  */
 /** The moment number i: the first week, then the days on the island. */
 /** How many moments of the story can be played; after them, the island goes on for as long as the child likes. */
-export const STORY = 14;
+export const STORY = 28;
 export const stepAt = (i) => WEEK[i] || (i - WEEK.length < STORY ? MORE[i - WEEK.length] : islandStep(i));
 /** The lines of a moment of the story: those the game makes by itself, and the choices, three at most. */
 function storyLines(i, kid, lang, drawable) {
@@ -121,7 +121,7 @@ const TINT = { apple: 0xff4b3a, banana: 0xffc928, plum: 0x9a55d6, carrot: 0xffb0
 const TINT_BELLY = { carrot: 0xffb877, salad: 0xd3f0a0, plum: 0xd9b8f5, tomato: 0xffa898, olive: 0xdde0a0, pear: 0xf0f0a8 };
 /** picks: { action: chosen value }; day: how old it is. */
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-export function lookOf(picks, day, grown = false) {
+export function lookOf(picks, day, grown = !!picks.become) {
   const N = tall(picks, day), t = Math.min(1, (N - APPLES) / MEALS.length), baby = grown ? .32 : 1 - .5 * t; // it grows by eating
   return { main: HUE[picks.eggColor] || HUE.blue, crest: TINT[picks.eatCrest] || 0xff9a4d, belly: TINT_BELLY[picks.eatBelly] || 0xfff0cf, wing: TINT[picks.eatWings] || 0xffdb33, wings: picks.eatWings ? .62 + .09 * clamp(day - 5, 0, 2) + (grown ? .2 : 0) : 0, baby, lv: grown ? (picks.stage4 ? 4 : picks.stage3 ? 3 : picks.stage2 ? 2 : 1) : 0, scale: grown ? .98 + .025 * Math.min(5, Math.max(0, N - APPLES - MEALS.length)) + .012 * Math.max(0, N - APPLES - MEALS.length - 5) : N * .06 };
 }

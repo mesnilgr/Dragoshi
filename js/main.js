@@ -89,10 +89,11 @@ const need = (p) => { const me = run; return new Promise((res, rej) => p.then((v
 async function start() {
   run++; const k = store.k, i = k.step, s = stepAt(i); playing = true; wrote = []; playSecs = 0; snd.unlock(); $('home').hidden = true; acts.setup(s, k.at, k.picks); acts.rest(0, { f: .3 });
   const tip = t.tips[i % t.tips.length]; snd.say(s.title[lang] + '. ' + tip); await ask((go) => show(el('p', { class: 'tip', text: stepName(s) }), el('h2', { text: s.title[lang] }), el('p', { text: tip }), btn(t.go, go))); hide(); snd.hush();
-  acts.lang = lang; if (s.arrive === true && !k.picks.answer) await need(acts.A.arrive());
+  acts.lang = lang; if (s.arrive && !k.picks[(s.lines.find((l) => l.do === 'answer') || {}).key || 'answer']) await need(acts.A.arrive(s.arrive));
   if (s.back && !k.picks.back) { await need(acts.A.comeback()); k.picks.back = true; store.save(); }
   const lines = linesOf(i, k, lang, drawable);
-  for (let n = k.at; n < lines.length; n++) { if (!s.am && n === lines.length - 1) await need(freeTime(s)); await need(playLine(s, lines[n], n === lines.length - 1)); k.at = n + 1; store.save(); }
+  for (let n = k.at; n < lines.length; n++) { if (!s.am && n === lines.length - 1) await need(freeTime(s)); const fly = lines[n].do === 'air'; if (fly && !acts.air.on) { $('bar').hidden = true; await need(acts.air.start()); }
+    await need(playLine(s, lines[n], n === lines.length - 1)); k.at = n + 1; store.save(); if (fly && (lines[n + 1] || {}).do !== 'air') { $('caption').hidden = true; await need(acts.air.home()); } }
   if (s.am) await need(freeTime(s));
   if (s.paper) await need(paper(s));
   await need(finish(s));
@@ -136,7 +137,7 @@ async function playLine(s, L, isLast, extra) {
   if (isLast && pad.slots.length > 1) { $('line').textContent = t.best; setCue(''); $('bShow').hidden = true; snd.say(t.best); await need(W.wait(.3)); pad.askPick(); await need(new Promise((res) => { pad.on.pick = res; })); }
   await need(W.wait(.7)); pad.end(); W.look.on = 0; Object.assign(W.d.p, { turn: 0, nod: 0 }); $('bar').hidden = true; cur = null; const c = $('caption'); c.replaceChildren(S.text.slice(0, S.from), el('b', { text: S.word }), S.text.slice(S.to)); c.hidden = false; snd.quiet = false; snd.say(S.text);
   if (L.bubble) (k.finds ||= []).push({ w: S.word, pic: L.bubble.pic });
-  else if (L.do === 'air') (k.air ||= {})[o.v] = (k.air[o.v] || 0) + 1; else if (L.do === 'build') k.picks.isle[o.v] = ''; else if (L.do === 'paint') k.picks.isle[L.on] = o.v; else k.picks[L.key || L.do] = o.v || true; if (/^(eat|feed)/.test(L.do)) k.picks.fed.push(o.v); if (L.do === 'trick') k.tricks[o.v] = (k.tricks[o.v] || 0) + 1; if (!extra) k.at++; // written is written, even if the child leaves now
+  else if (L.do === 'air') { (k.air ||= {})[o.v] = (k.air[o.v] || 0) + 1; if (L.key) k.picks[L.key] = o.v; } else if (L.do === 'build') k.picks.isle[o.v] = ''; else if (L.do === 'paint') k.picks.isle[L.on] = o.v; else k.picks[L.key || L.do] = o.v || true; if (/^(eat|feed)/.test(L.do)) k.picks.fed.push(o.v); if (L.do === 'trick') k.tricks[o.v] = (k.tricks[o.v] || 0) + 1; if (!extra) k.at++; // written is written, even if the child leaves now
   store.save(); await need(acts.A[L.do](o.v, L, { ...o, lvl: Math.min(3, k.tricks[o.v] || 1) })); if (L.do === 'trick') { tell(o.fresh ? t.learnt : k.tricks[o.v] === 3 ? t.mastered : t.better); await need(Promise.all([W.wait(1.9), snd.said()])); } if (L.bubble && lang === 'fr' && L.bubble.tale) { c.replaceChildren(L.bubble.tale); await need(snd.said(3)); snd.say(L.bubble.tale); await need(Promise.all([W.wait(2.6), snd.said(6)])); }
   store.save(); await need(W.wait(.4)); c.hidden = true;
 }
