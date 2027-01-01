@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Dragoshi</title>
+<meta name="description" content="Un œuf, une île, un dragon. Ce que tu écris, il le fait.">
+<meta name="theme-color" content="#1f2b56">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="ink" aria-label="Zone d’écriture"></canvas>
+<header id="bar" hidden>
+  <button id="bHome" class="round"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9"/></svg></button>
+  <div id="say"><p id="line"></p><p id="cue"></p></div>
+  <button id="bHear" class="round"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
+  <button id="bShow" class="round hot"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5.5 5.5 5.5 10.500a5.5 5.5 0 0 1-11 0C6.5 11 8 9.8 8.5 8c1.200.8 1.700 1.600 2 2.800C12 9 12.500 6 12 3z"/></svg></button>
+</header>
+<div id="cards" hidden></div>
+<p id="caption" hidden></p>
+<main id="home" hidden></main>
+<section id="panel" hidden><div class="in"><header><button id="pBack" class="round"><svg viewBox="0 0 24 24"><path d="M14.5 5 8 12l6.5 7"/></svg></button><h2 id="pTitle"></h2></header><div id="pBody"></div></div></section>
+<section id="sheet" hidden><div id="box"></div></section>
+<p id="toast" hidden></p>
+<script>setTimeout(function(){if(!window.__ok){var t=document.getElementById('toast');t.textContent='L’île n’a pas pu s’afficher. Recharge la page. / Please reload the page.';t.hidden=false}},15000)</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

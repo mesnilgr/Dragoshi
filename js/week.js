@@ -1,0 +1,88 @@
+// week.js — the first week: what is written, morning and evening, and what each sentence makes happen.
+// {w} is the word a beginner writes; a bigger child writes the whole sentence. do: the action in actions.js.
+// A word never keeps one single effect: it is always the whole sentence that decides.
+const o = (v, pic, fr, en) => ({ v, pic, fr, en }), one = (fr, en) => [o('', '', fr, en)];
+const L = (act, fr, en, opts, askFr, askEn) => ({ do: act, fr, en, opts, ask: { fr: askFr, en: askEn } });
+const COLORS = [o('blue', '🔵', 'bleu', 'blue'), o('red', '🔴', 'rouge', 'red'), o('green', '🟢', 'vert', 'green')];
+
+export const WEEK = [
+  // ------------------------------------------------------------ day 1
+  { day: 1, am: true, title: { fr: 'Un œuf sur l’île', en: 'An egg on the island' }, lines: [
+    L('eggColor', 'Il est {w}.', 'It is {w}.', COLORS, 'Oh, un œuf ! De quelle couleur est-il ?', 'Oh, an egg! What colour is it?'),
+    L('sunRise', 'Le soleil {w}.', 'The sun {w}.', one('brille', 'shines'), 'Il a un peu froid. Réchauffe-le !', 'It is a bit cold. Warm it up!'),
+    L('eggWobble', 'Il {w}.', 'It {w}.', one('bouge', 'moves'), 'Chut… Regarde bien l’œuf.', 'Shh… Watch the egg.')] },
+  { day: 1, am: false, title: { fr: 'Un nid pour la nuit', en: 'A nest for the night' }, lines: [
+    L('nest', 'Un lit de {w}.', 'A bed of {w}.', [o('moss', '🌿', 'mousse', 'moss'), o('straw', '🌾', 'paille', 'straw'), o('roses', '🌹', 'roses', 'roses')], 'Il lui faut un lit bien doux. Un lit de quoi ?', 'It needs a soft bed. A bed of what?'),
+    L('moonRise', 'La {w} se lève.', 'The {w} comes up.', one('lune', 'moon'), 'C’est le soir. Qui arrive dans le ciel ?', 'It is evening. Who is coming up in the sky?')],
+    paper: { fr: 'Écris « dodo » trois fois sur ta feuille : en grand, en moyen, en petit.', en: 'Write “sleep” three times on your paper: big, medium, small.' } },
+  // ------------------------------------------------------------ day 2
+  { day: 2, am: true, title: { fr: 'Ça cogne !', en: 'Knock knock!' }, lines: [
+    L('eggPlay', 'Il {w}.', 'It {w}.', [o('roll', '🌀', 'roule', 'rolls'), o('jump', '⬆️', 'saute', 'jumps'), o('dance', '🎵', 'danse', 'dances')], 'L’œuf est réveillé. Que fait-il ?', 'The egg is awake. What does it do?'),
+    L('knock', '{w} toc toc.', '{w} knock knock.', one('Toc', 'Knock'), 'Frappe à la coquille. Il y a quelqu’un ?', 'Knock on the shell. Is anyone there?'),
+    L('crack', 'Il tape {w}.', 'It taps {w}.', one('fort', 'hard'), 'Il veut sortir ! Comment tape-t-il ?', 'It wants to come out! How does it tap?')] },
+  { day: 2, am: false, title: { fr: 'La berceuse', en: 'The lullaby' }, lines: [
+    L('sing', 'Je {w} pour lui.', 'I {w} for it.', one('chante', 'sing'), 'Il s’agite trop. Calme-le doucement.', 'It is too excited. Calm it down gently.'),
+    L('moonSmile', 'La lune {w}.', 'The moon {w}.', one('sourit', 'smiles'), 'Quelqu’un écoute, là-haut…', 'Someone is listening, up there…')],
+    paper: { fr: 'Écris « Viens ! » sur une petite feuille. C’est un message pour l’œuf : pose-le près de ton lit.', en: 'Write “Come!” on a small paper. It is a message for the egg: put it near your bed.' } },
+  // ------------------------------------------------------------ day 3
+  { day: 3, am: true, title: { fr: 'L’éclosion', en: 'The hatching' }, lines: [
+    L('hatch', 'Il {w} !', 'It comes {w}!', one('sort', 'out'), 'C’est le grand moment…', 'This is the big moment…'),
+    L('hello', 'Il dit {w}.', 'It says {w}.', one('bonjour', 'hello'), 'Il te regarde. Que dit-il ?', 'It looks at you. What does it say?'),
+    L('eatCrest', 'Il mange une {w}.', 'It eats the {w}.', [o('apple', '🍎', 'pomme', 'apple'), o('banana', '🍌', 'banane', 'banana'), o('plum', '🟣', 'prune', 'plum')], 'Il a très faim ! Que mange-t-il ?', 'It is so hungry! What does it eat?')] },
+  { day: 3, am: false, title: { fr: 'Le petit ventre', en: 'The little belly' }, lines: [
+    L('eatBelly', 'Il croque une {w}.', 'It crunches the {w}.', [o('carrot', '🥕', 'carotte', 'carrot'), o('salad', '🥬', 'salade', 'salad'), o('plum', '🟣', 'prune', 'plum')], 'Encore faim ! Cette fois, regarde bien son ventre.', 'Hungry again! This time, watch its belly.'),
+    L('sleep', 'Il fait {w}.', 'It goes to {w}.', one('dodo', 'sleep'), 'Ses yeux se ferment…', 'Its eyes are closing…')],
+    paper: { fr: 'Choisis un nom pour ton dragon. Écris-le en grand sur ta feuille.', en: 'Choose a name for your dragon. Write it in big letters on your paper.' } },
+  // ------------------------------------------------------------ day 4
+  { day: 4, am: true, title: { fr: 'Les premières formules', en: 'The first spells' }, lines: [
+    L('trick', '{w} !', '{w}!', [o('jump', '⬆️', 'Saute', 'Jump'), o('spin', '🌀', 'Tourne', 'Spin'), o('dance', '🎵', 'Danse', 'Dance')], 'Il obéit à ce que tu écris. Donne-lui un ordre !', 'It obeys what you write. Give it an order!'),
+    L('ball', 'Il joue au {w}.', 'It plays with the {w}.', one('ballon', 'ball'), 'Il a envie de s’amuser.', 'It wants to have fun.'),
+    L('fireColor', 'Crache du feu {w}.', 'Breathe {w} fire.', COLORS, 'Il a chaud dans la gorge… De quelle couleur sera son feu ?', 'Its throat is getting warm… What colour will the fire be?')] },
+  { day: 4, am: false, title: { fr: 'Le grand départ', en: 'The big departure' }, lines: [
+    L('bath', 'Il prend un {w}.', 'It takes a {w}.', one('bain', 'bath'), 'Il est tout sale avant son voyage !', 'It is all dirty before its journey!'),
+    L('trip', 'Va sur la {w}.', 'Go to the {w}.', [o('moon', '🌙', 'lune', 'moon'), o('sea', '🌊', 'mer', 'sea'), o('mountain', '⛰️', 'montagne', 'mountain')], 'La montgolfière est prête. Où l’envoies-tu cette nuit ?', 'The balloon is ready. Where will you send it tonight?')],
+    paper: { fr: 'Écris « Bon vent ! » sur ta feuille, pour son voyage.', en: 'Write “Safe trip!” on your paper, for its journey.' } },
+  // ------------------------------------------------------------ day 5
+  { day: 5, am: true, arrive: true, title: { fr: 'Le retour', en: 'The return' }, lines: [
+    L('answer', '{w} !', '{w}!', [o('thanks', '🎁', 'Merci', 'Thanks'), o('bravo', '👏', 'Bravo', 'Bravo'), o('hello', '👋', 'Coucou', 'Hello')], { moon: '« J’ai dormi sur la lune. Je t’ai rapporté une étoile ! » Que lui réponds-tu ?', sea: '« J’ai suivi les vagues. Je t’ai rapporté un coquillage ! » Que lui réponds-tu ?', mountain: '« J’ai vu la neige. Je t’ai rapporté un cristal ! » Que lui réponds-tu ?' }, { moon: '“I slept on the moon. I brought you a star!” What do you answer?', sea: '“I followed the waves. I brought you a shell!” What do you answer?', mountain: '“I saw the snow. I brought you a crystal!” What do you answer?' }),
+    L('eatWings', 'Il mange un {w}.', 'It eats the {w}.', [o('lemon', '🍋', 'citron', 'lemon'), o('kiwi', '🥝', 'kiwi', 'kiwi'), o('radish', '🌸', 'radis', 'radish')], 'Le voyage creuse ! Oh, son dos le chatouille…', 'Travelling makes you hungry! Oh, its back is tickling…'),
+    L('openWings', 'Il ouvre ses {w}.', 'It opens its {w}.', one('ailes', 'wings'), 'Qu’est-ce qu’il y a sur son dos ?', 'What is that on its back?')] },
+  { day: 5, am: false, title: { fr: 'Le souffle magique', en: 'The magic breath' }, lines: [
+    L('blow', 'Il souffle des {w}.', 'It blows {w}.', [o('bubbles', '🫧', 'bulles', 'bubbles'), o('flowers', '🌼', 'fleurs', 'flowers'), o('stars', '⭐', 'étoiles', 'stars')], 'Et s’il ne soufflait pas du feu, ce soir ?', 'What if it did not breathe fire tonight?'),
+    L('snore', 'Il {w}.', 'It {w}.', one('ronfle', 'snores'), 'Il est fatigué. Quand il dort, il fait un drôle de bruit…', 'It is tired. When it sleeps, it makes a funny noise…')],
+    paper: { fr: 'Dessine le souvenir de ton dragon, et écris son nom dessous.', en: 'Draw your dragon’s keepsake, and write its name below.' } },
+  // ------------------------------------------------------------ day 6
+  { day: 6, am: true, title: { fr: 'L’île grandit', en: 'The island grows' }, lines: [
+    L('tree', 'Il y a un grand {w}.', 'There is a big {w}.', [o('tree', '🌳', 'arbre', 'tree'), o('fir', '🌲', 'sapin', 'fir'), o('palm', '🌴', 'palmier', 'palm')], 'Ce que tu écris ici reste pour toujours. Que fais-tu pousser ?', 'What you write here stays forever. What will you grow?'),
+    L('glide', 'Il saute du {w}.', 'It jumps off the {w}.', one('rocher', 'rock'), 'Il veut essayer ses ailes, mais d’où va-t-il sauter ?', 'It wants to try its wings, but where will it jump from?'),
+    L('campfire', 'Allume le {w}.', 'Light the {w}.', one('feu', 'fire'), 'Il a des bûches, il manque une étincelle.', 'There are logs, but no spark.')] },
+  { day: 6, am: false, title: { fr: 'Un goûter bizarre', en: 'A strange snack' }, lines: [
+    L('eatBreath', 'Il mange un {w}.', 'It eats the {w}.', [o('pepper', '🌶️', 'piment', 'pepper'), o('ice', '🧊', 'glaçon', 'ice'), o('candy', '🍬', 'bonbon', 'candy')], 'Attention, ce repas va changer son souffle !', 'Careful, this meal will change its breath!'),
+    L('bigBreath', 'Souffle très {w}.', 'Blow very {w}.', one('fort', 'hard'), 'Son ventre gargouille…', 'Its belly is rumbling…')],
+    paper: { fr: 'Invente un ordre pour ton dragon et écris-le sur ta feuille.', en: 'Make up an order for your dragon and write it on your paper.' } },
+  // ------------------------------------------------------------ day 7
+  { day: 7, am: true, title: { fr: 'Le premier vol', en: 'The first flight' }, lines: [
+    L('run', 'Il {w} vite.', 'It {w} fast.', one('court', 'runs'), 'C’est aujourd’hui ! D’abord, il prend de l’élan.', 'Today is the day! First, it builds up speed.'),
+    L('fly', 'Il {w} !', 'It {w}!', one('vole', 'flies'), 'Tu peux y arriver, petit dragon !', 'You can do it, little dragon!'),
+    L('flyHow', 'Vole {w}.', 'Fly {w}.', [o('high', '☁️', 'haut', 'high'), o('fast', '💨', 'vite', 'fast'), o('far', '🏝️', 'loin', 'far')], 'Il t’écoute, même là-haut !', 'It listens to you, even up there!')] },
+  { day: 7, am: false, title: { fr: 'Un vrai dragon', en: 'A real dragon' }, lines: [
+    L('skyDraw', 'Il dessine une {w}.', 'It draws a {w}.', [o('star', '⭐', 'étoile', 'star'), o('flower', '🌼', 'fleur', 'flower'), o('moon', '🌙', 'lune', 'moon')], 'Le ciel est sa feuille. Que dessine-t-il ?', 'The sky is its paper. What does it draw?'),
+    L('become', 'Mon dragon est {w}.', 'My dragon is {w}.', [o('strong', '💪', 'fort', 'strong'), o('pretty', '✨', 'beau', 'pretty'), o('big', '📏', 'grand', 'big')], 'Regarde comme il a changé. Comment est ton dragon ?', 'Look how it has changed. What is your dragon like?'),
+    L('farewell', '{w} sur la lune.', '{w} to the moon.', one('Va', 'Go'), 'Cette fois, il part avec ses propres ailes.', 'This time, it leaves on its own wings.')],
+    paper: { fr: 'Écris ta phrase préférée de la semaine, puis entoure ta plus belle lettre.', en: 'Write your favourite sentence of the week, then circle your best letter.' } },
+];
+
+/** The sentence once the word is chosen, and where the word sits in it (in characters). */
+export function sentence(line, opt, lang) { const s = line[lang], i = s.indexOf('{w}'), w = opt[lang]; return { text: s.replace('{w}', w), word: w, from: i, to: i + w.length }; }
+
+// ---------------------------------------------------------------- what the writing has made of the dragon
+const HUE = { blue: 0x3b9be0, red: 0xe0503c, green: 0x5fb84a };
+const TINT = { apple: 0xff4b3a, banana: 0xffc928, plum: 0x9a55d6, carrot: 0xffb066, salad: 0xcdef9a, lemon: 0xffdb33, kiwi: 0x8fd63a, radish: 0xff7fb0 };
+const TINT_BELLY = { carrot: 0xffb877, salad: 0xd3f0a0, plum: 0xd9b8f5 };
+/** picks: { action: chosen value }; day: how old it is. */
+export function lookOf(picks, day, grown = false) {
+  const t = Math.max(0, Math.min(4, day - 3)) / 4, baby = grown ? .32 : 1 - .48 * t;
+  return { main: HUE[picks.eggColor] || HUE.blue, crest: TINT[picks.eatCrest] || 0xff9a4d, belly: TINT_BELLY[picks.eatBelly] || 0xfff0cf, wing: TINT[picks.eatWings] || 0xffdb33, wings: picks.eatWings ? .62 + .09 * Math.max(0, day - 5) + (grown ? .2 : 0) : 0, baby, lv: grown ? 1 : 0, scale: grown ? .92 : .56 + .2 * t };
+}
+export const eggHue = (picks) => HUE[picks.eggColor] || 0xf4ead2;
+export { HUE, TINT, TINT_BELLY };

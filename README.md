@@ -1,0 +1,40 @@
+# Dragoshi
+
+Un œuf, une île, un dragon. **Ce que tu écris, il le fait.** Un jeu web pour apprendre à écrire en script, matin et soir, cinq à sept minutes à chaque fois.
+
+Prototype : la première semaine, de l'œuf au premier vol.
+
+## Jouer
+- En ligne : https://mesnilgr.github.io/Dragoshi/
+- Pour essayer toute la semaine d'un coup, sans attendre le soir ou le lendemain : ajouter `?essai` à l'adresse. Le coin Parents permet aussi d'aller à un moment précis.
+
+## Ce qui compte
+- Script uniquement. Le sens et l'ordre des traits comptent toujours.
+- Jamais « faux », rien ne se perd, le dragon attend. Un échec amène plus d'aide.
+- La lettre à écrire reste au centre de la tablette, pour que la main puisse se poser.
+- C'est la phrase entière qui décide de l'action : un même mot ne fait jamais toujours la même chose.
+- Une mission sur vrai papier chaque soir.
+- Écritures et photos restent sur l'appareil.
+
+Ce programme n'a pas été validé par un ergothérapeute. Si un enfant a mal, se fatigue vite ou reste bloqué, parlez-en à un ergothérapeute.
+
+## Le code
+Site statique, modules JavaScript, sans étape de build. Rien n'est chargé depuis un autre site : three.js 0.170 est dans `lib/`, les polices sont dans `fonts/`.
+
+| Fichier | Rôle |
+|---|---|
+| `js/week.js` | le déroulé : phrases, choix, missions papier, et ce que les repas changent |
+| `js/actions.js` | ce que chaque phrase provoque |
+| `js/world.js` | île, ciel, mer, œuf, particules, caméra, horloge du jeu |
+| `js/dragon.js` | le dragon (repris de Course des Dragons), du bébé au jeune dragon |
+| `js/pad.js` | la ligne d'écriture |
+| `js/letters.js`, `tracer.js`, `desk.js`, `ink.js`, `photos.js`, `pen.js`, `cues.js` | repris de Crayon d'Or |
+| `js/store.js` | progression, aide par lettre, ouverture du matin et du soir |
+| `js/main.js`, `js/i18n.js` | écrans et textes, en français et en anglais |
+
+Sauvegarde : `localStorage` clé `dragoshi.save.v1`, IndexedDB `dragoshi` (photos) et `dragoshi-ink` (tracés). Crayon d'Or et Course des Dragons vivent à la même adresse : ne pas réutiliser leurs noms, ne pas renommer ceux-ci.
+
+Un grand élève écrit toute la phrase, un débutant le mot qui manque : réglage dans Parents.
+
+## Tester
+`node test/week.test.mjs`, `node test/tracer.test.mjs`, `node test/ink.test.mjs`. `node test/play.cjs` rejoue la semaine entière dans un navigateur (il faut Playwright) ; `--shots=dossier` garde les images, `--from` et `--to` choisissent les moments, `--lang=en`, `--level=full` et `--size=412x880` changent le reste.
